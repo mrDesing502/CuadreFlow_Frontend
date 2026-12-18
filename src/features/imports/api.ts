@@ -1,0 +1,91 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '@/lib/api'
+import type {
+  CreateImportInput,
+  CreateImportResult,
+  Import,
+  ImportPreview,
+  Job,
+  Template,
+  TemplateInput,
+  TemplateListParams,
+} from '@/lib/api-types'
+
+export const importKeys = {
+  all: ['imports'] as const,
+  templates: (params?: TemplateListParams) => ['imports', 'templates', params ?? {}] as const,
+  templatesRoot: ['imports', 'templates'] as const,
+  detail: (id: string) => ['imports', 'detail', id] as const,
+  job: (id: string) => ['imports', 'job', id] as const,
+}
+
+/** El backend (multer) espera el archivo en el campo `file`. */
+export const UPLOAD_FIELD = 'file'
+export const JOB_POLL_MS = 1500
+
+export function useTemplates(params: TemplateListParams = {}) {
+  return useQuery({
+    queryKey: importKeys.templates(params),
+    queryFn: () => api.get<Template[]>('/templates', { source: params.source, fileType: params.fileType }),
+  })
+}
+
+export function useCreateTemplate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: TemplateInput) => api.post<Template>('/templates', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: importKeys.templatesRoot }),
+  })
+}
+
+export function usePreviewImport() {
+  return useMutation({
+    mutationFn: ({ file, templateId }: { file: File; templateId?: string }) => {
+      const form = new FormData()
+      form.append(UPLOAD_FIELD, file)
+      // templateId va en la query (no en el multipart): previewQuery del backend es estricto.
+      return apiPreview(form, templateId)
+    },
+  })
+}
+
+function apiPreview(form: FormData, templateId?: string) {
+  const path = templateId ? `/imports/preview?templateId=${encodeURIComponent(templateId)}` : '/imports/preview'
+  return api.post<ImportPreview>(path, form)
+}
+
+export function useCreateImport() {
+  return useMutation({
+    mutationFn: (input: CreateImportInput) => {
+      const form = new FormData()
+      // Los campos de texto antes del archivo no son obligatorios para multer, pero ayudan a validar antes.
+      form.append('source', input.source)
+      form.append('templateId', input.templateId)
+      if (input.periodId) form.append('periodId', input.periodId)
+      if (input.periodKey) form.append('periodKey', input.periodKey)
+      form.append(UPLOAD_FIELD, input.file)
+      return api.post<CreateImportResult>('/imports', form)
+    },
+  })
+}
+
+export function useImport(id: string | null | undefined) {
+  return useQuery({
+    queryKey: importKeys.detail(id ?? ''),
+    queryFn: () => api.get<Import>(`/imports/${id}`),
+    enabled: Boolean(id),
+  })
+}
+
+/** Consulta el job cada ~1,5 s hasta `completed`/`failed`; sin id no hace nada. */
+export function useJob(id: string | null | undefined) {
+  return useQuery({
+    queryKey: importKeys.job(id ?? ''),
+    queryFn: () => api.get<Job>(`/jobs/${id}`),
+    enabled: Boolean(id),
+    refetchInterval: (query) => {
+      const state = query.state.data?.state
+      return state === 'completed' || state === 'failed' ? false : JOB_POLL_MS
+    },
+  })
+}

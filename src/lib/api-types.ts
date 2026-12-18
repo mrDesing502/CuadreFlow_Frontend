@@ -63,17 +63,83 @@ export interface PageParams {
 }
 
 // ---- Plantillas ----
-export type ImportSource = 'bank' | 'sales'
-export type FileType = 'csv' | 'xlsx'
+export const SOURCES = ['bank', 'sales'] as const
+export type ImportSource = (typeof SOURCES)[number]
+export const FILE_TYPES = ['csv', 'xlsx'] as const
+export type FileType = (typeof FILE_TYPES)[number]
+export const SIGN_MODES = ['signed', 'debitCredit', 'typeColumn'] as const
+export type SignMode = (typeof SIGN_MODES)[number]
+export const DATE_FORMATS = ['dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd'] as const
+export type DateFormat = (typeof DATE_FORMATS)[number]
+export const CURRENCIES = ['GTQ', 'USD'] as const
+export type Currency = (typeof CURRENCIES)[number]
+export const COLUMN_KEYS = [
+  'date',
+  'amount',
+  'debit',
+  'credit',
+  'type',
+  'reference',
+  'description',
+  'currency',
+  'counterparty',
+] as const
+export type ColumnKey = (typeof COLUMN_KEYS)[number]
+export const DECIMAL_SEPS = ['.', ','] as const
+export const THOUSANDS_SEPS = [',', '.', ' ', ''] as const
+export const DELIMITERS = [',', ';', '\t', '|'] as const
+export const ENCODINGS = ['utf8', 'latin1'] as const
 
-// El contrato no detalla los campos de plantilla; se tipan los conocidos y se permite el resto.
+/** Nombre de encabezado o índice (0-based, 0-49) de columna. */
+export type ColumnRef = string | number
+
+/** `date` siempre; el resto según `parse.signMode` (ver checkTemplateRules del backend). */
+export type TemplateColumns = { date: ColumnRef } & Partial<Record<Exclude<ColumnKey, 'date'>, ColumnRef>>
+
+export interface TemplateParse {
+  dateFormat: DateFormat
+  decimalSep: (typeof DECIMAL_SEPS)[number]
+  thousandsSep: (typeof THOUSANDS_SEPS)[number]
+  signMode: SignMode
+  /** Solo CSV; sin valor = autodetectar. */
+  delimiter?: (typeof DELIMITERS)[number]
+  /** Solo CSV; sin valor = autodetectar. */
+  encoding?: (typeof ENCODINGS)[number]
+}
+
+/** Respuesta de GET /templates y POST /templates (toPublicTemplate). `columns`/`parse` pueden traer claves nulas/ausentes. */
 export interface Template {
   id: string
+  scope: 'system' | 'business'
+  name: string
   source: ImportSource
+  bankCode: string | null
   fileType: FileType
-  name?: string
-  version?: number
-  [key: string]: unknown
+  /** Solo xlsx: nombre o índice de hoja; null = primera. */
+  sheet: string | number | null
+  headerRow: number
+  hasFingerprint: boolean
+  columns: TemplateColumns
+  parse: TemplateParse
+  defaultCurrency: Currency
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** Cuerpo de POST /templates (createTemplateBody). Solo owner. */
+export interface TemplateInput {
+  name: string // 1-80
+  source: ImportSource
+  bankCode?: string // /^[A-Z0-9_]{1,20}$/
+  fileType: FileType
+  sheet?: string | number // solo xlsx
+  headerRow: number // 0-50
+  columns: TemplateColumns
+  parse: TemplateParse
+  defaultCurrency?: Currency // por defecto GTQ
+  /** Encabezados reales de la vista previa: el servidor calcula la huella de autodetección. */
+  headers?: string[]
 }
 
 export interface TemplateListParams {
@@ -82,14 +148,18 @@ export interface TemplateListParams {
 }
 
 // ---- Importaciones ----
+/** POST /imports/preview. Las celdas ya vienen como texto (fechas xlsx en ISO). */
 export interface ImportPreview {
   fileType: FileType
   headers: string[]
-  sampleRows: unknown[]
+  /** Hasta 20 filas, tras la fila de encabezado de la plantilla elegida (o la primera). */
+  sampleRows: string[][]
+  /** Solo si no se envió templateId; id de la plantilla detectada por huella. */
   detectedTemplateId: string | null
+  /** Plantilla aplicada (la indicada o la detectada). */
   templateId: string | null
-  mappingIssues: unknown[]
-  suggestedDateFormat: string | null
+  mappingIssues: ApiErrorDetail[]
+  suggestedDateFormat: DateFormat | null
 }
 
 export interface CreateImportInput {
@@ -97,7 +167,7 @@ export interface CreateImportInput {
   source: ImportSource
   templateId: string
   periodId?: string
-  periodKey?: string // YYYY-MM
+  periodKey?: string // YYYY-MM; exactamente uno de periodId/periodKey
 }
 
 export interface CreateImportResult {
@@ -105,19 +175,63 @@ export interface CreateImportResult {
   jobId: string
 }
 
+export type ImportStatus = 'queued' | 'processing' | 'done' | 'failed'
+
+export interface ImportStats {
+  rows: number
+  inserted: number
+  dupInFile: number
+  dupCrossImport: number
+  outOfPeriod: number
+  rejected: number
+}
+
+export interface ImportRowError {
+  row: number
+  code: string
+  message: string
+}
+
+/** GET /imports/:id (toPublicImport). */
 export interface Import {
   id: string
-  [key: string]: unknown
+  periodId: string
+  kind: 'file' | 'carryover'
+  source: ImportSource
+  templateId: string | null
+  fileName: string | null
+  fileType: FileType | null
+  sizeBytes: number | null
+  status: ImportStatus
+  jobId: string | null
+  stats: ImportStats
+  /** Máximo 50 errores de muestra. */
+  errors: ImportRowError[]
+  /** Días desde 1970-01-01. */
+  dateRange: { minDay: number; maxDay: number } | null
+  currencies: string[]
+  failedReason: string | null
+  durationMs: number | null
+  createdAt: string
+  finishedAt: string | null
 }
 
 // ---- Jobs ----
 export type JobState = 'waiting' | 'active' | 'completed' | 'failed' | 'delayed'
 
+/** Progreso de los jobs observados en el backend (normalize/match/export/close); `processed`/`total` pueden ser null. */
+export interface JobProgress {
+  phase?: string
+  processed?: number | null
+  total?: number | null
+  [key: string]: unknown
+}
+
 export interface Job {
   id: string
   queue: string
   state: JobState
-  progress: number | Record<string, unknown> | null
+  progress: JobProgress | null
   resourceId: string | null
   runId?: string | null
   failedReason: string | null
@@ -161,13 +275,25 @@ export interface MatchListParams extends PageParams {
   sort?: 'score' | '-score'
 }
 
+export type MatchKind = '1:1' | '1:N' | 'N:1'
+
+/** toListItem del backend. Montos en centavos; `dayDiff` = peor desfase banco - venta (días). */
 export interface MatchListItem {
   id: string
-  status: MatchStatus
+  kind: MatchKind
   pass: MatchPass
-  score: number
+  status: MatchStatus
+  score: number // 0-100
+  bankTxIds: string[]
+  salesTxIds: string[]
+  bankAmountCents: number
+  salesAmountCents: number
+  /** banco - esperado. */
+  diffCents: number
+  dayDiff: number
+  refBank: string | null
+  refSales: string | null
   version: number
-  [key: string]: unknown
 }
 
 export interface CreateManualMatchInput {
@@ -177,32 +303,73 @@ export interface CreateManualMatchInput {
 }
 
 export interface CreateManualMatchResult extends MatchListItem {
+  reviewedAt: string | null
   aliasLearned?: boolean
 }
 
-export interface Transaction {
+export type Channel = 'cash' | 'card' | 'transfer' | 'check' | 'unknown'
+
+/** toPublicTx del backend (sin hashes ni contraparte). `day` = días desde 1970-01-01. */
+export interface PublicTransaction {
   id: string
-  [key: string]: unknown
+  source: ImportSource
+  rowNo: number
+  day: number
+  amountCents: number
+  currency: string
+  refRaw: string | null
+  description: string | null
+  channel: Channel | null
+  processor: string | null
 }
 
 export interface BreakdownComponent {
   weight: number
+  /** Similitud 0-1. */
   s: number
   points: number
+  detail?: string
 }
 
-export interface MatchBreakdown {
+export interface AutoMatchBreakdown {
   amount: BreakdownComponent
   date: BreakdownComponent
   reference: BreakdownComponent
-  commission: BreakdownComponent & { detail?: unknown }
+  commission: BreakdownComponent
   adjustments: { points: number; reason: string }[]
 }
 
+/** Matches manuales (pass 'manual'): el breakdown no trae componentes. */
+export interface ManualMatchBreakdown {
+  manual: true
+  note?: string
+  replaces?: string
+}
+
+export type MatchBreakdown = AutoMatchBreakdown | ManualMatchBreakdown
+
+export function isManualBreakdown(b: MatchBreakdown): b is ManualMatchBreakdown {
+  return 'manual' in b
+}
+
+/** GET /matches/:id. */
 export interface MatchDetail extends MatchListItem {
-  bank: Transaction[]
-  sales: Transaction[]
+  reconciliationId: string
+  expectedCents: number
+  currency: string
+  interchangeable: boolean
+  alternatives: number
+  reviewedAt: string | null
   breakdown: MatchBreakdown
+  bank: PublicTransaction[]
+  sales: PublicTransaction[]
+}
+
+/** Respuesta de PATCH /matches/:id (view): lista + reviewedAt; rematch añade `replacedMatchId`. */
+export interface PatchMatchResult extends MatchListItem {
+  reviewedAt: string | null
+  aliasLearned?: boolean
+  replacedMatchId?: string
 }
 
 export type MatchAction =
@@ -223,17 +390,50 @@ export type AlertType =
 
 export type AlertSeverity = 'low' | 'medium' | 'high' | 'critical'
 
+export interface PeriodCarry {
+  importIds: string[]
+  count: number
+  toPeriodId?: string
+  fromPeriodId?: string
+}
+
+/** toPublicPeriod del backend. */
 export interface Period {
   id: string
   key: string // YYYY-MM
+  startsAt: string
+  endsAt: string
   status: PeriodStatus
   version: number
-  [key: string]: unknown
+  closedAt?: string
+  reopenedAt?: string
+  reopenReason?: string | null
+  carryover?: PeriodCarry
+  carriedIn?: PeriodCarry
 }
 
-// Contadores por tipo de alerta (único dato de alertas disponible hoy).
+export type RunStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled' | (string & {})
+
+/** periodCounters del backend: solo aparecen los tipos/estados con al menos un registro. */
+export interface PeriodCounters {
+  /** Por origen y estado de import: `imports.bank.done`. */
+  imports: Partial<Record<ImportSource, Partial<Record<ImportStatus, number>>>>
+  reconciliation: {
+    id: string
+    activeRunId: string | null
+    activeRunStatus: RunStatus | null
+    runInProgress: boolean
+    stale: boolean
+    staleReason: string | null
+  } | null
+  /** Alertas abiertas de la corrida activa. */
+  alerts: Partial<Record<AlertType, number>>
+  matches: Partial<Record<MatchStatus, number>>
+}
+
+/** GET /periods/:id. */
 export interface PeriodDetail extends Period {
-  counters?: Partial<Record<AlertType, number>> & Record<string, unknown>
+  counters: PeriodCounters
 }
 
 export interface PeriodListParams extends PageParams {

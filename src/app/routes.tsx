@@ -2,7 +2,10 @@ import { Navigate, type RouteObject } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
-import { AlertsPage, HomePage, PeriodsPage, ReconciliationsPage, SettingsPage, UploadPage } from '@/pages/pages'
+import { AlertsPage, PeriodsPage, SettingsPage } from '@/pages/pages'
+import { DashboardPage } from '@/features/review/DashboardPage'
+import { ReconciliationsPage } from '@/features/review/ReconciliationsPage'
+import { UploadPage } from '@/features/imports/UploadPage'
 
 export const appRoutes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -12,7 +15,7 @@ export const appRoutes: RouteObject[] = [
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <HomePage /> },
+          { index: true, element: <DashboardPage /> },
           { path: 'cargar', element: <UploadPage /> },
           { path: 'conciliaciones', element: <ReconciliationsPage /> },
           { path: 'alertas', element: <AlertsPage /> },
