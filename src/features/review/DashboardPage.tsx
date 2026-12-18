@@ -7,17 +7,9 @@ import type { AlertType, ImportSource, ImportStatus, MatchStatus, PeriodCounters
 import { usePeriod, usePeriods } from './api'
 import { PeriodSelector } from './components/PeriodSelector'
 import { reviewErrorMessage } from './errors'
-import { reconciledRatio } from './period-utils'
+import { ALERT_LABELS, reconciledRatio } from './period-utils'
 import { useReviewStore } from './store'
 
-const ALERT_LABELS: Record<AlertType, string> = {
-  pago_no_reportado: 'Pago no reportado',
-  venta_sin_cobro: 'Venta sin cobro',
-  monto_alterado: 'Monto alterado',
-  fecha_fuera_de_rango: 'Fecha fuera de rango',
-  duplicado: 'Duplicado',
-  pendiente_acreditacion: 'Pendiente de acreditación',
-}
 const MATCH_LABELS: Record<MatchStatus, string> = {
   auto: 'Automáticos',
   suggested: 'Sugeridos',

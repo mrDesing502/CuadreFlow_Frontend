@@ -212,6 +212,9 @@ describe('ReconciliationsPage', () => {
       http.get('*/api/v1/reconciliations/r1/matches', () =>
         HttpResponse.json({ data: { items: [item('m1'), item('m2')], nextCursor: null } }),
       ),
+      // El panel de detalle se abre al fijar openMatchId.
+      http.get('*/api/v1/matches/:id', () => HttpResponse.json({ error: { code: 'NOT_FOUND', message: 'x', requestId: 'r' } }, { status: 404 })),
+      http.get('*/api/v1/auth/me', () => HttpResponse.json({ data: { id: 'u', email: 'a@b.c', name: 'A', role: 'reviewer' } })),
     )
     setup()
     const rows = await screen.findAllByTestId('match-row')

@@ -1,4 +1,4 @@
-import type { MatchStatus, Period, PeriodCounters, PeriodStatus } from '@/lib/api-types'
+import type { AlertType, MatchStatus, Period, PeriodCounters, PeriodStatus } from '@/lib/api-types'
 
 export const PERIOD_STATUS_LABELS: Record<PeriodStatus, string> = {
   open: 'Abierto',
@@ -20,4 +20,13 @@ export function reconciledRatio(matches: PeriodCounters['matches']): number | nu
   const n = (s: MatchStatus) => matches[s] ?? 0
   const total = n('auto') + n('suggested') + n('confirmed') + n('rejected')
   return total === 0 ? null : (n('auto') + n('confirmed')) / total
+}
+
+export const ALERT_LABELS: Record<AlertType, string> = {
+  pago_no_reportado: 'Pago no reportado',
+  venta_sin_cobro: 'Venta sin cobro',
+  monto_alterado: 'Monto alterado',
+  fecha_fuera_de_rango: 'Fecha fuera de rango',
+  duplicado: 'Duplicado',
+  pendiente_acreditacion: 'Pendiente de acreditación',
 }
