@@ -275,13 +275,25 @@ export interface MatchListParams extends PageParams {
   sort?: 'score' | '-score'
 }
 
+export type MatchKind = '1:1' | '1:N' | 'N:1'
+
+/** toListItem del backend. Montos en centavos; `dayDiff` = peor desfase banco - venta (días). */
 export interface MatchListItem {
   id: string
-  status: MatchStatus
+  kind: MatchKind
   pass: MatchPass
-  score: number
+  status: MatchStatus
+  score: number // 0-100
+  bankTxIds: string[]
+  salesTxIds: string[]
+  bankAmountCents: number
+  salesAmountCents: number
+  /** banco - esperado. */
+  diffCents: number
+  dayDiff: number
+  refBank: string | null
+  refSales: string | null
   version: number
-  [key: string]: unknown
 }
 
 export interface CreateManualMatchInput {
@@ -291,32 +303,73 @@ export interface CreateManualMatchInput {
 }
 
 export interface CreateManualMatchResult extends MatchListItem {
+  reviewedAt: string | null
   aliasLearned?: boolean
 }
 
-export interface Transaction {
+export type Channel = 'cash' | 'card' | 'transfer' | 'check' | 'unknown'
+
+/** toPublicTx del backend (sin hashes ni contraparte). `day` = días desde 1970-01-01. */
+export interface PublicTransaction {
   id: string
-  [key: string]: unknown
+  source: ImportSource
+  rowNo: number
+  day: number
+  amountCents: number
+  currency: string
+  refRaw: string | null
+  description: string | null
+  channel: Channel | null
+  processor: string | null
 }
 
 export interface BreakdownComponent {
   weight: number
+  /** Similitud 0-1. */
   s: number
   points: number
+  detail?: string
 }
 
-export interface MatchBreakdown {
+export interface AutoMatchBreakdown {
   amount: BreakdownComponent
   date: BreakdownComponent
   reference: BreakdownComponent
-  commission: BreakdownComponent & { detail?: unknown }
+  commission: BreakdownComponent
   adjustments: { points: number; reason: string }[]
 }
 
+/** Matches manuales (pass 'manual'): el breakdown no trae componentes. */
+export interface ManualMatchBreakdown {
+  manual: true
+  note?: string
+  replaces?: string
+}
+
+export type MatchBreakdown = AutoMatchBreakdown | ManualMatchBreakdown
+
+export function isManualBreakdown(b: MatchBreakdown): b is ManualMatchBreakdown {
+  return 'manual' in b
+}
+
+/** GET /matches/:id. */
 export interface MatchDetail extends MatchListItem {
-  bank: Transaction[]
-  sales: Transaction[]
+  reconciliationId: string
+  expectedCents: number
+  currency: string
+  interchangeable: boolean
+  alternatives: number
+  reviewedAt: string | null
   breakdown: MatchBreakdown
+  bank: PublicTransaction[]
+  sales: PublicTransaction[]
+}
+
+/** Respuesta de PATCH /matches/:id (view): lista + reviewedAt; rematch añade `replacedMatchId`. */
+export interface PatchMatchResult extends MatchListItem {
+  reviewedAt: string | null
+  aliasLearned?: boolean
+  replacedMatchId?: string
 }
 
 export type MatchAction =
@@ -337,17 +390,50 @@ export type AlertType =
 
 export type AlertSeverity = 'low' | 'medium' | 'high' | 'critical'
 
+export interface PeriodCarry {
+  importIds: string[]
+  count: number
+  toPeriodId?: string
+  fromPeriodId?: string
+}
+
+/** toPublicPeriod del backend. */
 export interface Period {
   id: string
   key: string // YYYY-MM
+  startsAt: string
+  endsAt: string
   status: PeriodStatus
   version: number
-  [key: string]: unknown
+  closedAt?: string
+  reopenedAt?: string
+  reopenReason?: string | null
+  carryover?: PeriodCarry
+  carriedIn?: PeriodCarry
 }
 
-// Contadores por tipo de alerta (único dato de alertas disponible hoy).
+export type RunStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled' | (string & {})
+
+/** periodCounters del backend: solo aparecen los tipos/estados con al menos un registro. */
+export interface PeriodCounters {
+  /** Por origen y estado de import: `imports.bank.done`. */
+  imports: Partial<Record<ImportSource, Partial<Record<ImportStatus, number>>>>
+  reconciliation: {
+    id: string
+    activeRunId: string | null
+    activeRunStatus: RunStatus | null
+    runInProgress: boolean
+    stale: boolean
+    staleReason: string | null
+  } | null
+  /** Alertas abiertas de la corrida activa. */
+  alerts: Partial<Record<AlertType, number>>
+  matches: Partial<Record<MatchStatus, number>>
+}
+
+/** GET /periods/:id. */
 export interface PeriodDetail extends Period {
-  counters?: Partial<Record<AlertType, number>> & Record<string, unknown>
+  counters: PeriodCounters
 }
 
 export interface PeriodListParams extends PageParams {
