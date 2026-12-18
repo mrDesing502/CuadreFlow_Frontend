@@ -50,6 +50,9 @@ export function MatchesTable({ items, hasNextPage, isFetchingNextPage, onLoadMor
   const table = useTable<typeof features, MatchListItem>({ features, columns, data: items, getRowId: (r) => r.id })
   const rows = table.getRowModel().rows
 
+  // useVirtualizer devuelve funciones no memoizables (incompatibilidad conocida de TanStack Virtual con
+  // React Compiler); el proyecto no usa el compilador y la tabla se re-renderiza con cada scroll.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
