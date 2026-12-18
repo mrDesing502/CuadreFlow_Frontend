@@ -8,6 +8,7 @@ import { PeriodSelector } from './components/PeriodSelector'
 import { reviewErrorMessage } from './errors'
 import { useReviewStore } from './store'
 import { MatchesTable } from './components/MatchesTable'
+import { MatchDetailSheet } from './components/MatchDetailSheet'
 import { MatchFilters } from './components/MatchFilters'
 import { filtersFromParams, filtersToParams } from './components/match-filters'
 
@@ -102,6 +103,7 @@ export function ReconciliationsPage() {
         {periodItems.length > 0 && <PeriodSelector periods={periodItems} className="w-full sm:w-64" />}
       </div>
       {body}
+      <MatchDetailSheet matchId={openMatchId} onClose={() => setOpenMatchId(null)} />
     </section>
   )
 }
