@@ -1,0 +1,72 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { renderApp } from '@/test/render-app'
+import { server } from '@/test/server'
+
+const user = { id: 'u1', businessId: 'b1', email: 'a@b.co', name: 'Ana Pérez', role: 'owner' }
+const unauthorized = () =>
+  HttpResponse.json({ error: { code: 'UNAUTHORIZED', message: 'No autenticado' } }, { status: 401 })
+
+describe('auth', () => {
+  it('redirige a /login sin sesión', async () => {
+    server.use(http.get('*/api/v1/auth/me', unauthorized))
+    const router = renderApp('/ajustes')
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('login correcto vuelve a la ruta de destino', async () => {
+    let logged = false
+    server.use(
+      http.get('*/api/v1/auth/me', () => (logged ? HttpResponse.json({ data: user }) : unauthorized())),
+      http.post('*/api/v1/auth/login', () => {
+        logged = true
+        return HttpResponse.json({ data: user })
+      }),
+    )
+    const router = renderApp('/ajustes')
+    await userEvent.type(await screen.findByLabelText('Correo'), 'a@b.co')
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'secreto')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/ajustes')
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
+  })
+
+  it('muestra error de API y RATE_LIMITED', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', unauthorized),
+      http.post('*/api/v1/auth/login', () =>
+        HttpResponse.json({ error: { code: 'RATE_LIMITED', message: 'x' } }, { status: 429 }),
+      ),
+    )
+    renderApp('/login')
+    await userEvent.type(await screen.findByLabelText('Correo'), 'a@b.co')
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'mala')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByText(/Demasiados intentos/)).toBeInTheDocument()
+  })
+
+  it('valida el formulario en el cliente', async () => {
+    server.use(http.get('*/api/v1/auth/me', unauthorized))
+    renderApp('/login')
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByText('Ingresa tu correo')).toBeInTheDocument()
+  })
+
+  it('logout vuelve a /login', async () => {
+    let logged = true
+    server.use(
+      http.get('*/api/v1/auth/me', () => (logged ? HttpResponse.json({ data: user }) : unauthorized())),
+      http.post('*/api/v1/auth/logout', () => {
+        logged = false
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const router = renderApp('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument()
+  })
+})
