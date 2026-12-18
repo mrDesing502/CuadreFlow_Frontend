@@ -26,7 +26,7 @@ Sin endpoint: listado de alertas, transacciones pendientes, montos agregados.
 - [x] F6.3 Tabla de conciliaciones (`/conciliaciones`): TanStack Table + Virtual con carga por cursor, filtros status/pass/score y orden por score; tests
 - [x] F6.4 Panel de detalle: breakdown del score, transacciones banco/ventas, confirmar/rechazar (motivo opcional) solo `canEdit`; re-emparejar queda como pendiente (no hay listado de transacciones pendientes); tests
 - [x] F6.5 Alertas (`/alertas`): resumen por tipo desde counters con aviso de que el detalle requiere endpoint de backend
-- [ ] F6.6 Verificación: typecheck/lint/test/build y revisión visual 390/1512 px
+- [x] F6.6 Verificación: typecheck/lint/test/build y revisión visual 390/1512 px
 
 ## F7 — Exportación y cierre
 - [ ] Botones de export Excel/PDF y UI de cierre de período
@@ -49,3 +49,4 @@ Sin endpoint: listado de alertas, transacciones pendientes, montos agregados.
 - 2026-12-18: F6.3 pendiente resuelto: `/conciliaciones` ya tiene `PeriodSelector` propio junto al h1 (reutiliza `usePeriods`; sin períodos se mantiene el estado vacío con enlace al Tablero). Tests mockean `GET /periods`.
 - 2026-12-18: F6.4 hecha. `components/MatchDetailSheet.tsx` (Sheet lateral, ancho completo en móvil) montado en `ReconciliationsPage`: estado/score/pass/montos, breakdown auto (amount/date/reference/commission) o aviso de manual, transacciones banco/ventas (`day` formateado en UTC con Intl). Confirmar/Rechazar solo con `canEdit`, habilitados si status es `auto|suggested`; motivo opcional Zod máx. 500 (supuesto: api-types no fija tope; confirmar con backend). 409 CONFLICT → mensaje y recarga por invalidación; resto vía `reviewErrorMessage`. El panel queda abierto tras la acción. Re-emparejar: texto «no disponible».
 - 2026-12-18: F6.5 hecha. `AlertsPage.tsx` en `/alertas` (PeriodSelector, tarjetas por tipo con ausentes = 0, total, Alert de que el detalle requiere endpoint). `ALERT_LABELS` movido a `period-utils.ts`. Placeholder eliminado de `pages.tsx`. Checks: typecheck/lint (1 warning aceptado)/build en verde, 70 tests. Siguiente: F6.6 (revisión visual 390/1512).
+- 2026-12-18: F6.6 hecha. Revisión visual en navegador (iframes de 390 y 1512 px, viewport real limitado a ~1456) de login, Tablero, Cargar, Conciliaciones (tabla y panel de detalle abierto, con scroll hasta Confirmar/Rechazar) y Alertas con datos demo: sin desbordes horizontales de página (tabla con scroll propio en móvil), sin texto cortado ni solapes, sin errores de consola, foco visible con anillo shadcn. No se corrigió nada en src/. Pendiente: no se probó Confirmar/Rechazar contra el backend real ni la vista Períodos/Ajustes (fuera de F6).
