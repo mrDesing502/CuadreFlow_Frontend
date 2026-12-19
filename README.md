@@ -76,6 +76,22 @@ Vite reenvía `/api` a `http://localhost:4000` **sin `changeOrigin`** (ver `vite
 
 Por eso `VITE_API_URL` es relativa (`/api/v1`) y no hay que apuntar el navegador directamente al puerto 4000.
 
+# Producción
+
+La imagen (`Dockerfile`) compila la SPA y la sirve con Caddy, que además hace de proxy de `/api/*` hacia el backend: un solo origen y HTTPS automático. El `docker-compose` vive en `CuadreFlow_Backend/deploy` (servicio `web`).
+
+```bash
+docker build -t cuadreflow-web .
+```
+
+| Variable        | Cuándo     | Descripción                                                              |
+| --------------- | ---------- | ------------------------------------------------------------------------ |
+| `VITE_API_URL`  | build      | Base de la API (`--build-arg`, por defecto `/api/v1`); se hornea al compilar |
+| `SITE_ADDRESS`  | ejecución  | Dominio público (p. ej. `cuadre.ejemplo.com`); con `localhost` usa CA interna |
+| `API_UPSTREAM`  | ejecución  | Destino de `/api` (por defecto `api:4000`)                               |
+
+Publica los puertos 80 y 443 y persiste los volúmenes `/data` y `/config` (certificados de Caddy). Configuración en `deploy/Caddyfile`.
+
 # Recorrido de demo
 
 Todos los comandos del backend se ejecutan en `../CuadreFlow_Backend`.

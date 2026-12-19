@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+.env*
+!.env.example
+.git
+.github
+.vscode
+.idea
+e2e
+test-results
+playwright-report
+docs
+*.log
+.DS_Store
+Dockerfile
+.dockerignore

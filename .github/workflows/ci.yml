@@ -1,0 +1,51 @@
+name: CI
+
+# Corre en cada PR hacia main o dev y en cada push a esas ramas.
+# El job "ci" está pensado como check obligatorio de la protección de ramas: no cambies
+# su nombre sin actualizar la regla en GitHub.
+# Los E2E (npm run test:e2e) no corren aquí: necesitan el repo del backend y Redis.
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Auditoría de dependencias
+        run: npm audit --audit-level=high

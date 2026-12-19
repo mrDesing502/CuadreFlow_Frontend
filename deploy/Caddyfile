@@ -1,0 +1,57 @@
+# Sin trusted_proxies: Caddy descarta X-Forwarded-* del cliente y pone los suyos.
+# El puerto 80 solo redirige a HTTPS (automático).
+
+# Salud interna: solo loopback, nunca expuesto.
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+	respond 404
+}
+
+(spa_csp) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+}
+
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	header {
+		-Server
+		# "?" = solo si no existe ya (no pisa las cabeceras propias de la API).
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+	}
+
+	# API: ruta, Host y Origin intactos; X-Forwarded-* los fija Caddy.
+	handle /api/* {
+		request_body {
+			max_size 25MB
+		}
+		reverse_proxy {$API_UPSTREAM:api:4000}
+	}
+
+	# Assets con hash: inmutables; si no existen, 404 (nunca index.html).
+	handle /assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		import spa_csp
+		file_server
+	}
+
+	# SPA: fallback a index.html.
+	handle {
+		root * /srv
+		import spa_csp
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Errores (404 de assets, 502 de la API): sin caché y nunca el HTML de la SPA.
+	handle_errors {
+		header Cache-Control "no-store"
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

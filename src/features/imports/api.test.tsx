@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api'
 import type { Job } from '@/lib/api-types'
 import { server } from '@/test/server'
-import { useCreateImport, useJob, usePreviewImport, useTemplates } from './api'
+import { JOB_POLL_MS, JOB_POLL_SLOW_MS, jobPollInterval, useCreateImport, useJob, usePreviewImport, useTemplates } from './api'
 
 function wrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
@@ -106,6 +106,14 @@ describe('imports api', () => {
     const err = await result.current.mutateAsync({ file: csv(), source: 'bank', templateId: 't1', periodKey: '2026-12' }).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).code).toBe('DUPLICATE_FILE')
+  })
+
+  it('el sondeo del job se espacia tras el primer minuto y para al terminar', () => {
+    expect(jobPollInterval(undefined, 0)).toBe(JOB_POLL_MS)
+    expect(jobPollInterval('active', 39)).toBe(JOB_POLL_MS)
+    expect(jobPollInterval('active', 40)).toBe(JOB_POLL_SLOW_MS)
+    expect(jobPollInterval('completed', 1)).toBe(false)
+    expect(jobPollInterval('failed', 99)).toBe(false)
   })
 
   it('useJob sin id no consulta', async () => {

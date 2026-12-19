@@ -4,7 +4,7 @@ const MESSAGES: Record<string, string> = {
   DUPLICATE_FILE: 'Este archivo ya se importó antes en este período.',
   VALIDATION_ERROR: 'Los datos enviados no son válidos. Revisa el archivo, la plantilla y el período.',
   NETWORK_ERROR: 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
-  FILE_TOO_LARGE: 'El archivo es demasiado grande.',
+  FILE_TOO_LARGE: 'El archivo es demasiado grande. Divídelo en archivos más pequeños.',
   PAYLOAD_TOO_LARGE: 'El archivo es demasiado grande.',
   UNSUPPORTED_FILE: 'Formato de archivo no admitido. Usa .csv o .xlsx.',
   PERIOD_CLOSED: 'El período está cerrado: no admite nuevas cargas.',

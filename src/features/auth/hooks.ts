@@ -31,7 +31,9 @@ export function useLogout() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => api.post('/auth/logout'),
-    onSettled: () => {
+    // Solo al confirmarlo el servidor: si falla, la cookie sigue viva y mostrar el login engañaría.
+    // Un 401 (sesión ya caducada) lo limpia el manejador global de query-client.
+    onSuccess: () => {
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' })
       qc.setQueryData(ME_KEY, null)
     },
