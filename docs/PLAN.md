@@ -35,6 +35,32 @@ Backend: `POST /reconciliations/:id/exports` ({format: xlsx|pdf}), `GET /exports
 - [x] F7.3 Página Períodos (`/periodos`): lista con estado, cerrar (confirmación) y reabrir (motivo Zod) solo `canEdit`, deshabilitar edición en períodos cerrados donde aplique; tests
 - [x] F7.4 Pulido visual, README de demo y verificación (typecheck/lint/test/build, revisión 390/1512 px)
 
+## F8 — Ajustes completos y calidad
+Backend ya disponible: `GET/PUT /settings` (PUT solo owner, versionado), `GET/POST /aliases` y `DELETE /aliases/:id` (escritura solo owner, lista con `q` y cursor), `PATCH/DELETE /templates/:id` (solo owner, PATCH con `version`; las de sistema son de solo lectura).
+- [x] F8.1 Contrato y hooks: tipos de settings y alias leyendo `modules/settings` y `modules/aliases` del backend; hooks useSettings/useUpdateSettings, useAliases/useCreateAlias/useDeleteAlias, useUpdateTemplate/useDeleteTemplate, con manejo de 409; tests MSW
+- [x] F8.2 Configuración del negocio en Ajustes: decidir qué campos se exponen (p. ej. tolerancias, umbrales, comisiones, severidad) y cuáles no; formulario RHF + Zod espejo del backend, solo lectura para `reviewer`; tests
+- [x] F8.3 Alias en Ajustes: lista con búsqueda y «Cargar más», crear y borrar con confirmación (solo owner); tests
+- [x] F8.4 Plantillas en Ajustes: editar (reutiliza `ColumnMappingForm`) y borrar con confirmación; las de sistema sin acciones; tests
+- [x] F8.5 Test E2E con Playwright contra el backend local: cargar → conciliar → revisar → exportar → cerrar período
+- [x] F8.6 Verificación: rol `reviewer` en navegador, typecheck/lint/test/build y revisión visual 390/1512 px
+
+## F9 — Alertas, pendientes y re-emparejar
+Requiere backend nuevo: F9.1 y F9.2 se hacen en `../CuadreFlow_Backend` (rama y PR propios) y van antes que el resto. Los modelos `alerts` y `transactions` ya existen; faltan las rutas.
+- [ ] F9.1 Backend: listado de alertas de la corrida activa (cursor; filtros por tipo y severidad; motivo, severidad, monto y transacción); tests
+- [ ] F9.2 Backend: listado de transacciones pendientes por fuente (cursor, búsqueda) y montos agregados en los contadores del período; tests
+- [ ] F9.3 Contrato y hooks en el frontend para F9.1 y F9.2; tests MSW
+- [ ] F9.4 Alertas (`/alertas`): tabla con motivo, severidad y monto, filtros en la URL y carga por cursor, en lugar del aviso actual; tests
+- [ ] F9.5 Pendientes y re-emparejar: elegir transacciones de banco y ventas para `PATCH /matches/:id` (rematch) y `POST /reconciliations/:id/matches` (match manual), con 409 y período cerrado; tests
+- [ ] F9.6 Tablero: monto conciliado y alertas por severidad en lugar de «No disponible»; tests
+- [ ] F9.7 Verificación: recorrido contra el backend real, typecheck/lint/test/build y revisión visual 390/1512 px
+
+## F10 — Publicación
+- [ ] F10.1 CI en GitHub Actions: typecheck, lint, test y build en cada PR a `dev` y `main` (referencia: `.github/workflows/ci.yml` del backend)
+- [ ] F10.2 Decidir dónde se aloja y documentarlo; frontend y `/api` deben compartir origen con HTTPS (cookie `__Host-`, validación de Origin)
+- [ ] F10.3 Preparar el despliegue: build de producción, proxy `/api`, rutas SPA, cabeceras de seguridad y variables de entorno
+- [ ] F10.4 Auditoría de seguridad antes de vender (`security-auditor`): subida de archivos, CSV injection en exports, inyección NoSQL; corregir lo crítico y alto
+- [ ] F10.5 PR de `dev` a `main`, publicación y prueba del recorrido completo en producción (publicar solo con el visto bueno del usuario)
+
 ## Notas / decisiones
 - Sin SSE en v1: se usa polling.
 - 2026-12-18: repo git propio solo local (GitHub cuando se pida); login agregado a F0 porque el backend es deny-by-default. Backend en `http://localhost:4000/api/v1`, CORS para `http://localhost:5173`.
@@ -57,3 +83,7 @@ Backend: `POST /reconciliations/:id/exports` ({format: xlsx|pdf}), `GET /exports
 - 2026-12-18: F7.3 hecha. `src/features/periods/PeriodsPage.tsx` en `/periodos` (placeholder eliminado): tarjetas por período con Badge de estado, fechas, motivo de reapertura y arrastre; cerrar con confirmación inline (no hay AlertDialog shadcn) usando la `version` del listado (409 CONFLICT → mensaje + refetch) y progreso con `useJob`; reabrir con `<textarea>` nativo + Zod 10-500 (trim). Acciones solo `canEdit`. 5 tests. Pendiente F7.4: revisión visual a 390 px; aviso MSW en `auth.test.tsx` (logout) por `GET /periods` sin handler (no falla el test).
 - 2026-12-18: F7.2 hecha. `src/features/exports/components/ExportButtons.tsx` (botón independiente por formato: «Generando…» con aria-live, «Descargar X» al estar listo, Alert por code, regenerar tras error/caducidad; deshabilitado con aviso si la corrida activa no está `done`) montado en `ReconciliationsPage` solo si hay corrida activa. `MatchDetailSheet` recibe `periodStatus`: si no es `open`, cambia Confirmar/Rechazar por Alert «Período cerrado». Checks tras F7.1-F7.3: typecheck/lint/build en verde, 94 tests. Siguiente: F7.4 (revisión visual 390/1512 de Conciliaciones con export y Períodos, README de demo, handler MSW de `GET /periods` en auth.test).
 - 2026-12-19: F7.4 hecha; F7 cerrada. Se añadió, fuera del plan original, el botón «Conciliar»/«Volver a conciliar» (`RunReconciliationButton`, `reconciliation-actions.ts`; cualquier rol): ninguna pantalla lanzaba `POST /reconciliations` ni `/rerun`. Páginas con carga diferida y vendors separados en `vite.config.ts` (sin aviso de chunk). Ajustes muestra cuenta y plantillas (solo lectura). Menú con enlace a Tablero, fechas dd/mm/aaaa. `README.md` con recorrido de demo. Recorrido completo probado contra el backend real (carga, conciliar, revisar, exportar, cerrar, reabrir) y revisión visual 390/1512. Pendiente: probar rol reviewer en navegador; backend: listado de alertas y de transacciones pendientes (re-emparejar).
+- 2026-12-19: añadidas F8, F9 y F10 tras comparar el plan con el diseño y las rutas del backend en `dev` (solo planificadas, nada programado). Siguiente: F8.1. F9 no depende de F8 y puede adelantarse si se quiere enseñar antes el detalle de alertas en la demo. Antes de empezar: crear rama nueva desde `origin/dev` (la de F7 ya está fusionada).
+- 2026-12-19: F8.1-F8.4 hechas en la rama `feat/f8-ajustes-calidad` (desde `origin/dev`). Ajustes tiene cuatro tarjetas (`features/settings/components`). **Campos expuestos:** tolerancia (Q, %, tope), umbrales automático/sugerido, plazo máximo en días hábiles, severidad, por procesador (días máximos, comisión débito/crédito de 1 cuota, general, IVA) y retención. **Ocultos** (se reenvían intactos): pesos, ambiguityGap, perItemCents, fuzzy, subsetSum, cashRuns, resto de `window` (incluidos feriados), retenciones, canales no bancarios, rango de comisión inferida y otras cuotas. `PUT /settings` exige el objeto completo: `toUpdateInput` clona y solo cambia lo editado. Reducir la retención exige confirmación (la purga borra períodos cerrados antiguos). Tras un 409 se recargan los valores y se descarta lo escrito, con aviso.
+- Plantillas: al editar no hay archivo, así que las columnas se escriben (nombre o índice desde 0) y no se envía `headers`; si se renombran columnas, la huella de autodetección queda con los encabezados anteriores. Se manda siempre `defaultCurrency` (el esquema del backend tiene default GTQ) y `sheet: 0` para volver a la primera hoja (PATCH no admite borrarla).
+- 2026-12-19: F8.5-F8.6 hechas; F8 cerrada. `npm run test:e2e` (Playwright, 9 tests): recorrido completo, Ajustes como owner, rol reviewer y `/ajustes` sin desborde a 390/1512 px. `e2e/global-setup.ts` levanta API (4100), worker (9564) y Vite (5273) con **Mongo en memoria** y Redis base 13: nunca usar la base de desarrollo, porque el worker `maintenance` (necesario para cerrar períodos) barre y purga todos los negocios. `revisor` y `visual` dependen de `recorrido`: correr la suite completa. Pendiente menor: aviso de Vite por `__dirname`. Siguiente: F9.1 (backend).

@@ -456,32 +456,6 @@ export interface ReopenPeriodInput {
   reason: string // 10-500 tras trim
 }
 
-// ---- Ajustes ----
-export interface Settings {
-  matching: Record<string, unknown>
-  retention: { months: number } // 1-120
-  version: number
-}
-
-export type UpdateSettingsInput = Settings
-
-// ---- Alias ----
-export interface Alias {
-  id: string
-  bankRef: string
-  salesRef: string
-  [key: string]: unknown
-}
-
-export interface AliasListParams extends PageParams {
-  q?: string
-}
-
-export interface CreateAliasInput {
-  bankRef: string
-  salesRef: string
-}
-
 // ---- Exportaciones ----
 export type ExportFormat = 'xlsx' | 'pdf'
 
@@ -508,3 +482,107 @@ export interface ExportRecord {
   reconciliationId: string
   createdAt: string
 }
+
+// ---- Ajustes del negocio (GET/PUT /settings) ----
+export type CardType = 'debit' | 'credit'
+
+export interface FeeRule {
+  cardType: CardType
+  /** 1 = contado; 3, 6, … = cuotas. */
+  installments: number
+  /** Fracción (0.035 = 3.5 %). */
+  pct: number
+  fixedCents: number
+}
+
+export interface Withholding {
+  name: string
+  /** `gross`: sobre la venta; `sale_vat`: sobre el IVA incluido en la venta. */
+  base: 'gross' | 'sale_vat'
+  rate: number
+  enabled: boolean
+}
+
+export interface ProcessorSettings {
+  code: string // /^[A-Z0-9_]{2,20}$/
+  aliases: string[]
+  settlement: { mode: 'daily_batch' | 'per_transaction'; daysMin: number; daysMax: number }
+  fees: FeeRule[]
+  defaultFee: { pct: number; fixedCents: number }
+  vatOnFee: { enabled: boolean; rate: number }
+  withholdings: Withholding[]
+  rounding: 'per_transaction'
+}
+
+export interface CommissionSettings {
+  processors: ProcessorSettings[]
+  feeInferenceRange: { minPct: number; maxPct: number }
+}
+
+/** Parámetros del motor (EngineSettings del backend); en PUT se envía completo. */
+export interface EngineSettings {
+  weights: { amount: number; date: number; reference: number; commission: number }
+  thresholds: { auto: number; suggested: number; ambiguityGap: number }
+  tolerance: { absCents: number; pct: number; capCents: number; perItemCents: number }
+  window: {
+    lagMin: number
+    lagMaxDays: number
+    fuzzyExtraDays: number
+    strongNumDays: number
+    strongNumMinDigits: number
+    /** Días desde 1970-01-01. */
+    holidays: number[]
+  }
+  fuzzy: {
+    commonTokenRatio: number
+    commonTokenMinCount: number
+    rareTokenMaxDf: number
+    minTextSimilarity: number
+    affinity: number
+    contradiction: number
+    genericTokens: string[]
+  }
+  subsetSum: {
+    maxItems: number
+    maxCandidates: number
+    daysBefore: number
+    daysAfter: number
+    nodeBudget: number
+    globalNodeBudget: number
+    wallClockMs: number
+  }
+  cashRuns: { enabled: boolean; maxGap: number }
+  severity: { mediumFromCents: number; highFromCents: number; criticalFromCents: number }
+  nonBankChannels: string[]
+  commissions: CommissionSettings
+}
+
+export interface BusinessSettings {
+  matching: EngineSettings
+  retention: { months: number }
+  version: number
+}
+
+/** Cuerpo de PUT /settings (estricto y completo). Solo owner; 409 si `version` no coincide. */
+export type UpdateSettingsInput = BusinessSettings
+
+// ---- Alias ----
+export interface Alias {
+  id: string
+  bankRef: string
+  salesRef: string
+  hits: number
+  rejects: number
+  usable: boolean
+  source: 'learned' | 'manual'
+  lastUsedAt: string | null
+}
+
+/** Cuerpo de POST /aliases (1-120 caracteres cada uno, con trim). */
+export interface CreateAliasInput {
+  bankRef: string
+  salesRef: string
+}
+
+/** Cuerpo de PATCH /templates/:id: campos de TemplateInput opcionales + `version` (y al menos otro campo). */
+export type UpdateTemplateInput = Partial<TemplateInput> & { version: number }

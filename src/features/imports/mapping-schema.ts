@@ -12,8 +12,10 @@ import {
   THOUSANDS_SEPS,
   type ColumnKey,
   type ColumnRef,
+  type Template,
   type TemplateColumns,
   type TemplateInput,
+  type UpdateTemplateInput,
 } from '@/lib/api-types'
 
 /** Espejo de `templates.schemas.ts` del backend (mismas regex y límites). */
@@ -179,4 +181,101 @@ export function toTemplateInput(values: MappingValues, headers: string[]): Templ
     input.sheet = /^\d{1,2}$/.test(values.sheet) && Number(values.sheet) <= 49 ? Number(values.sheet) : values.sheet
   }
   return input
+}
+
+/** Texto de solo dígitos 0-49 = índice de columna (misma convención que `sheet`). */
+const isColumnIndexText = (v: string) => /^\d{1,2}$/.test(v) && Number(v) <= 49
+
+/** Valores iniciales del formulario al editar una plantilla (nulos = vacío). */
+export function templateToValues(t: Template): MappingValues {
+  const columns = { date: '', amount: '', debit: '', credit: '', type: '', reference: '', description: '', currency: '', counterparty: '' }
+  for (const key of COLUMN_KEYS) {
+    const ref = t.columns?.[key]
+    if (ref !== undefined && ref !== null) columns[key] = String(ref)
+  }
+  return {
+    name: t.name,
+    source: t.source,
+    fileType: t.fileType,
+    sheet: t.sheet === null || t.sheet === undefined ? '' : String(t.sheet),
+    headerRow: t.headerRow,
+    columns,
+    parse: {
+      dateFormat: t.parse?.dateFormat ?? DEFAULT_MAPPING_PARSE.dateFormat,
+      decimalSep: t.parse?.decimalSep ?? DEFAULT_MAPPING_PARSE.decimalSep,
+      thousandsSep: t.parse?.thousandsSep ?? DEFAULT_MAPPING_PARSE.thousandsSep,
+      signMode: t.parse?.signMode ?? DEFAULT_MAPPING_PARSE.signMode,
+      delimiter: t.parse?.delimiter ?? '',
+      encoding: t.parse?.encoding ?? '',
+    },
+    defaultCurrency: t.defaultCurrency,
+  }
+}
+
+/** Referencia de columna escrita como texto; un valor sin cambios conserva la original (y su tipo). */
+function textToColumnRef(text: string, original: ColumnRef | undefined | null): ColumnRef | undefined {
+  const v = text.trim()
+  if (v === '') return undefined
+  if (original !== undefined && original !== null && String(original) === v) return original
+  return isColumnIndexText(v) ? Number(v) : v
+}
+
+/** Errores (en español) de las columnas escritas como texto al editar; clave = columna. */
+export function columnTextIssues(values: MappingValues, original: Template): Partial<Record<ColumnKey, string>> {
+  const out: Partial<Record<ColumnKey, string>> = {}
+  for (const key of COLUMN_KEYS) {
+    const v = values.columns[key].trim()
+    if (v === '' || isColumnIndexText(v)) continue
+    const orig = original.columns?.[key]
+    if (orig !== undefined && orig !== null && String(orig) === v) continue
+    if (!isValidColumnName(v)) {
+      out[key] = 'Nombre de columna no válido: usa letras, números y . _ ( ) # / ° - (máx. 64), o un número de columna del 0 al 49.'
+    }
+  }
+  return out
+}
+
+/**
+ * Cuerpo de PATCH /templates/:id. El servidor mezcla en superficie: `columns` y `parse` se mandan
+ * completos; no se manda `headers` (recalcularía la huella) ni `bankCode`; `defaultCurrency` siempre.
+ */
+export function toTemplateUpdate(values: MappingValues, original: Template): UpdateTemplateInput {
+  const columns: Partial<Record<ColumnKey, ColumnRef>> = {}
+  for (const key of COLUMN_KEYS) {
+    const ref = textToColumnRef(values.columns[key], original.columns?.[key])
+    if (ref !== undefined) columns[key] = ref
+  }
+  const parse: TemplateInput['parse'] = {
+    dateFormat: values.parse.dateFormat,
+    decimalSep: values.parse.decimalSep,
+    thousandsSep: values.parse.thousandsSep,
+    signMode: values.parse.signMode,
+  }
+  if (original.fileType === 'csv') {
+    if (values.parse.delimiter !== '') parse.delimiter = values.parse.delimiter
+    if (values.parse.encoding !== '') parse.encoding = values.parse.encoding
+  }
+  const update: UpdateTemplateInput = {
+    version: original.version,
+    name: values.name.trim(),
+    headerRow: values.headerRow,
+    columns: columns as TemplateColumns,
+    parse,
+    defaultCurrency: values.defaultCurrency,
+  }
+  if (original.fileType === 'xlsx') {
+    const sheet = values.sheet.trim()
+    if (sheet !== '') {
+      update.sheet =
+        original.sheet !== null && original.sheet !== undefined && String(original.sheet) === sheet
+          ? original.sheet
+          : isColumnIndexText(sheet)
+            ? Number(sheet)
+            : sheet
+    } else if (original.sheet !== null && original.sheet !== undefined) {
+      // El servidor no permite borrar la hoja omitiéndola: 0 = primera hoja.
+      update.sheet = 0
+    }
+  }
+  return update
 }

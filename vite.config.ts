@@ -1,8 +1,10 @@
-/// <reference types="vitest/config" />
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { configDefaults, defineConfig } from 'vitest/config'
+
+// Destino del proxy /api (E2E apunta a otra API); por defecto el backend local.
+const API_PROXY_TARGET = process.env.API_PROXY_TARGET ?? 'http://localhost:4000'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -12,7 +14,7 @@ export default defineConfig({
     strictPort: true,
     // Same-origin: la cookie __Host- (secure, sameSite strict) y la validación de Origin
     // del backend exigen NO usar changeOrigin.
-    proxy: { '/api': 'http://localhost:4000' },
+    proxy: { '/api': API_PROXY_TARGET },
   },
   build: {
     rolldownOptions: {
@@ -32,5 +34,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
 })

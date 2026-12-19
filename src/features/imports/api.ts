@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { ApiError, api } from '@/lib/api'
 import type {
   CreateImportInput,
   CreateImportResult,
@@ -9,6 +9,7 @@ import type {
   Template,
   TemplateInput,
   TemplateListParams,
+  UpdateTemplateInput,
 } from '@/lib/api-types'
 
 export const importKeys = {
@@ -35,6 +36,31 @@ export function useCreateTemplate() {
   return useMutation({
     mutationFn: (input: TemplateInput) => api.post<Template>('/templates', input),
     onSuccess: () => qc.invalidateQueries({ queryKey: importKeys.templatesRoot }),
+  })
+}
+
+function invalidateOnConflict(qc: ReturnType<typeof useQueryClient>, err: unknown) {
+  if (err instanceof ApiError && err.code === 'CONFLICT') {
+    void qc.invalidateQueries({ queryKey: importKeys.templatesRoot })
+  }
+}
+
+export function useUpdateTemplate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateTemplateInput }) =>
+      api.patch<Template>(`/templates/${id}`, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: importKeys.templatesRoot }),
+    onError: (err) => invalidateOnConflict(qc, err),
+  })
+}
+
+export function useDeleteTemplate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id }: { id: string }) => api.delete(`/templates/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: importKeys.templatesRoot }),
+    onError: (err) => invalidateOnConflict(qc, err),
   })
 }
 
