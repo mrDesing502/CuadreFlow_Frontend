@@ -112,7 +112,7 @@ Con ambas cargas completadas, en **Tablero** (`/`) o **Conciliaciones** (`/conci
 - **Tablero** (`/`): elige el período `2026-11`; verás el % conciliado, conteo por estado y alertas por tipo.
 - **Conciliaciones** (`/conciliaciones`): tabla con filtros Estado, Pase, Score mínimo, Score máximo y Orden. Pulsa una fila para abrir el detalle (desglose del score y transacciones de banco y ventas). Ahí, **Confirmar** o **Rechazar** (motivo opcional, luego **Confirmar rechazo**); solo el owner.
 - **Alertas** (`/alertas`): resumen por tipo (ver limitaciones).
-- **Ajustes** (`/ajustes`): cuenta y plantillas de columnas, solo lectura.
+- **Ajustes** (`/ajustes`): cuenta, configuración de la conciliación (tolerancias, umbrales, severidad, comisiones, retención), plantillas y alias. Los cambios se aplican en la próxima conciliación.
 
 ## 6. Exportar
 
@@ -132,9 +132,9 @@ En **Períodos** (`/periodos`), solo owner: **Cerrar período** y luego **Confir
 | `/conciliaciones` | Conciliaciones   | Sí    | Solo lectura y exportar     |
 | `/alertas`        | Alertas          | Sí    | Sí                          |
 | `/periodos`       | Períodos         | Sí    | Solo lectura                |
-| `/ajustes`        | Ajustes          | Sí    | Sí                          |
+| `/ajustes`        | Ajustes          | Sí    | Solo lectura                |
 
-`/ajustes` muestra los datos de la cuenta y las plantillas de columnas en solo lectura. El Tablero es el primer enlace de la barra lateral. Las acciones de edición usan `canEdit(role)`; el servidor valida de nuevo.
+En `/ajustes` solo el owner puede cambiar la configuración, los alias y las plantillas del negocio; las plantillas de sistema no se editan. El Tablero es el primer enlace de la barra lateral. Las acciones de edición usan `canEdit(role)`; el servidor valida de nuevo.
 
 # Comandos disponibles
 
@@ -146,7 +146,12 @@ En **Períodos** (`/periodos`), solo owner: **Cerrar período** y luego **Confir
 | `npm run typecheck`    | Revisa los tipos                                 |
 | `npm run lint`         | ESLint                                           |
 | `npm test`             | Pruebas con Vitest (`-- --reporter=dot` para salida corta) |
+| `npm run test:e2e`     | E2E con Playwright (ver abajo)                   |
 | `npm run test:watch`   | Pruebas en modo vigilancia                       |
+
+## Pruebas E2E
+
+`npm run test:e2e` levanta su propia API, worker y Vite (puertos 4100, 9564 y 5273) con un MongoDB en memoria y la base 13 de Redis, así que no toca los datos de desarrollo. Requisitos: `../CuadreFlow_Backend` con `npm install` y su `.env`, Redis en Docker y, la primera vez, `npx playwright install chromium`.
 
 # Estructura del proyecto
 
