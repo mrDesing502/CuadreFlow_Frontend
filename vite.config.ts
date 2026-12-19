@@ -14,6 +14,19 @@ export default defineConfig({
     // del backend exigen NO usar changeOrigin.
     proxy: { '/api': 'http://localhost:4000' },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 30 },
+            { name: 'ui-vendor', test: /node_modules[\\/](@base-ui|@floating-ui|lucide-react|class-variance-authority|clsx|tailwind-merge)[\\/]/, priority: 20 },
+            { name: 'data-vendor', test: /node_modules[\\/](@tanstack|zod|react-hook-form|@hookform|zustand)[\\/]/, priority: 10 },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

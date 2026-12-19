@@ -23,3 +23,17 @@ export function reviewErrorMessage(err: unknown): string {
   if (err instanceof ApiError) return MESSAGES[err.code] ?? err.message ?? 'Ocurrió un error inesperado.'
   return 'Ocurrió un error inesperado.'
 }
+
+const PERIOD_MESSAGES: Record<string, string> = {
+  CONFLICT: 'El período cambió desde que lo cargaste. Se recargó; revisa y vuelve a intentarlo.',
+  INVALID_STATE:
+    'No es posible en el estado actual: el cierre exige una conciliación terminada y sin corridas en curso; la reapertura exige un período cerrado y el siguiente abierto y sin corrida en curso.',
+  PERIOD_CLOSED: 'El período no está abierto, así que no se puede cerrar.',
+  SERVICE_UNAVAILABLE: 'El servicio de cierre no está disponible por ahora. Inténtalo más tarde.',
+}
+
+export function periodErrorMessage(err: unknown): string {
+  const own = err instanceof ApiError ? PERIOD_MESSAGES[err.code] : undefined
+  if (own) return own
+  return reviewErrorMessage(err)
+}

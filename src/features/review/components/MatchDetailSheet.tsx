@@ -14,6 +14,7 @@ import {
   isManualBreakdown,
   type MatchDetail,
   type MatchStatus,
+  type PeriodStatus,
   type PublicTransaction,
 } from '@/lib/api-types'
 import { useMatch, usePatchMatch } from '../api'
@@ -30,7 +31,7 @@ type ReasonForm = z.infer<typeof reasonSchema>
 
 /** `day` = días desde 1970-01-01. */
 function formatDay(day: number): string {
-  return new Intl.DateTimeFormat('es-GT', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day * 86_400_000))
+  return new Intl.DateTimeFormat('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(day * 86_400_000))
 }
 
 /** Confirmar/rechazar solo tienen sentido sobre un match auto o sugerido. */
@@ -199,7 +200,7 @@ function Actions({ match }: { match: MatchDetail }) {
   )
 }
 
-function Body({ id }: { id: string }) {
+function Body({ id, periodStatus }: { id: string; periodStatus?: PeriodStatus }) {
   const match = useMatch(id)
   const me = useMe()
 
@@ -239,7 +240,12 @@ function Body({ id }: { id: string }) {
       <Breakdown match={m} />
       <TxList title="Transacciones de banco" items={m.bank} />
       <TxList title="Transacciones de ventas" items={m.sales} />
-      {canEdit(me.data?.role) ? (
+      {periodStatus && periodStatus !== 'open' ? (
+        <Alert role="status">
+          <AlertTitle>Período cerrado</AlertTitle>
+          <AlertDescription>El período no está abierto; no se puede confirmar ni rechazar.</AlertDescription>
+        </Alert>
+      ) : canEdit(me.data?.role) ? (
         <Actions key={`${m.id}-${m.version}`} match={m} />
       ) : (
         <p className="text-sm text-muted-foreground">Solo lectura: tu rol no permite confirmar ni rechazar.</p>
@@ -249,7 +255,15 @@ function Body({ id }: { id: string }) {
   )
 }
 
-export function MatchDetailSheet({ matchId, onClose }: { matchId: string | null; onClose: () => void }) {
+export function MatchDetailSheet({
+  matchId,
+  onClose,
+  periodStatus,
+}: {
+  matchId: string | null
+  onClose: () => void
+  periodStatus?: PeriodStatus
+}) {
   return (
     <Sheet open={matchId !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-lg overflow-y-auto p-4">
@@ -257,7 +271,7 @@ export function MatchDetailSheet({ matchId, onClose }: { matchId: string | null;
           <SheetTitle>Detalle del emparejamiento</SheetTitle>
           <SheetDescription>Revisa el puntaje y las transacciones antes de confirmar o rechazar.</SheetDescription>
         </SheetHeader>
-        {matchId && <Body id={matchId} />}
+        {matchId && <Body id={matchId} periodStatus={periodStatus} />}
       </SheetContent>
     </Sheet>
   )

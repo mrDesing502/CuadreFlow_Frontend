@@ -24,6 +24,7 @@ describe('auth', () => {
         logged = true
         return HttpResponse.json({ data: user })
       }),
+      http.get('*/api/v1/templates', () => HttpResponse.json({ data: [] })),
     )
     const router = renderApp('/ajustes')
     await userEvent.type(await screen.findByLabelText('Correo'), 'a@b.co')
@@ -31,7 +32,7 @@ describe('auth', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/ajustes')
-    expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
+    expect(screen.getAllByText('Ana Pérez').length).toBeGreaterThan(0)
   })
 
   it('muestra error de API y RATE_LIMITED', async () => {
@@ -63,6 +64,7 @@ describe('auth', () => {
         logged = false
         return new HttpResponse(null, { status: 204 })
       }),
+      http.get('*/api/v1/periods', () => HttpResponse.json({ data: { items: [], nextCursor: null } })),
     )
     const router = renderApp('/')
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
