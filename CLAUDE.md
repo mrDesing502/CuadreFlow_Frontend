@@ -24,6 +24,6 @@ React Router 7, React Hook Form + Zod, Zustand, Vitest + Testing Library + MSW.
   y validación de Origin exigen same-origin.
 - Roles `owner|reviewer`; usar `canEdit(role)` para acciones de propietario (el servidor igual valida).
 - Validar formularios con Zod; textos de UI en español; accesible y responsive (390 px+).
-- Alertas: el backend no tiene endpoint, solo contadores en `GET /periods/:id`.
+- Alertas: listado con cursor y filtros (`GET .../alerts`); pendientes y re-emparejar en `/pendientes` y en el panel de detalle; contadores y severidades en `GET /periods/:id`.
 - Tests con MSW (`server.use(...)`); `onUnhandledFrame: 'error'`.
 - Commits sin atribución a Claude/Anthropic (sin Co-Authored-By ni "Generated with").

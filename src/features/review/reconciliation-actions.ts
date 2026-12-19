@@ -7,7 +7,7 @@ export type RunReconciliationInput =
   | { mode: 'create'; periodId: string }
   | { mode: 'rerun'; reconciliationId: string }
 
-/** Refresca período, lista de períodos y matches (contadores y tabla dependen de la corrida). */
+/** Refresca período, lista de períodos, matches, alertas y pendientes (contadores y tabla dependen de la corrida). */
 export function useInvalidateReconciliation() {
   const qc = useQueryClient()
   return () =>
@@ -15,6 +15,9 @@ export function useInvalidateReconciliation() {
       qc.invalidateQueries({ queryKey: reviewKeys.periodRoot }),
       qc.invalidateQueries({ queryKey: reviewKeys.periodsRoot }),
       qc.invalidateQueries({ queryKey: reviewKeys.matchesRoot }),
+      qc.invalidateQueries({ queryKey: reviewKeys.matchRoot }),
+      qc.invalidateQueries({ queryKey: reviewKeys.alertsRoot }),
+      qc.invalidateQueries({ queryKey: reviewKeys.freeTransactionsRoot }),
     ])
 }
 

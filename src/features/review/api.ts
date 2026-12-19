@@ -4,10 +4,16 @@ import {
   useQuery,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type {
+  AlertListItem,
+  AlertListParams,
+  CreateManualMatchInput,
+  CreateManualMatchResult,
+  ImportSource,
   MatchAction,
   MatchDetail,
   MatchListItem,
@@ -18,12 +24,18 @@ import type {
   Period,
   PeriodDetail,
   PeriodListParams,
+  PublicTransaction,
 } from '@/lib/api-types'
 
 export const MATCHES_PAGE_SIZE = 50
+export const ALERTS_PAGE_SIZE = 50
+export const FREE_TX_PAGE_SIZE = 50
 
 /** Filtros de la tabla (el cursor lo gestiona useInfiniteQuery). */
 export type MatchFilters = Omit<MatchListParams, 'cursor'>
+
+export type AlertFilters = Omit<AlertListParams, 'cursor' | 'limit'>
+export type FreeTransactionsFilters = { source: ImportSource; q?: string }
 
 export const reviewKeys = {
   all: ['review'] as const,
@@ -36,6 +48,12 @@ export const reviewKeys = {
     ['review', 'matches', reconciliationId, filters ?? {}] as const,
   match: (id: string) => ['review', 'match', id] as const,
   matchRoot: ['review', 'match'] as const,
+  alertsRoot: ['review', 'alerts'] as const,
+  alerts: (reconciliationId: string, filters?: AlertFilters) =>
+    ['review', 'alerts', reconciliationId, filters ?? {}] as const,
+  freeTransactionsRoot: ['review', 'freeTransactions'] as const,
+  freeTransactions: (reconciliationId: string, filters: FreeTransactionsFilters) =>
+    ['review', 'freeTransactions', reconciliationId, filters] as const,
 }
 
 export function usePeriods(params: PeriodListParams = {}) {
@@ -68,11 +86,63 @@ export function useMatches(reconciliationId: string | null | undefined, filters:
   })
 }
 
+export function useAlerts(reconciliationId: string | null | undefined, filters: AlertFilters = {}) {
+  return useInfiniteQuery({
+    queryKey: reviewKeys.alerts(reconciliationId ?? '', filters),
+    queryFn: ({ pageParam }) =>
+      api.get<Page<AlertListItem>>(`/reconciliations/${reconciliationId}/alerts`, {
+        limit: ALERTS_PAGE_SIZE,
+        ...filters,
+        cursor: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: Boolean(reconciliationId),
+  })
+}
+
+export function useFreeTransactions(
+  reconciliationId: string | null | undefined,
+  filters: FreeTransactionsFilters,
+  options: { enabled?: boolean } = {},
+) {
+  return useInfiniteQuery({
+    queryKey: reviewKeys.freeTransactions(reconciliationId ?? '', filters),
+    queryFn: ({ pageParam }) =>
+      api.get<Page<PublicTransaction>>(`/reconciliations/${reconciliationId}/transactions`, {
+        limit: FREE_TX_PAGE_SIZE,
+        ...filters,
+        cursor: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: Boolean(reconciliationId) && (options.enabled ?? true),
+  })
+}
+
 export function useMatch(id: string | null | undefined) {
   return useQuery({
     queryKey: reviewKeys.match(id ?? ''),
     queryFn: () => api.get<MatchDetail>(`/matches/${id}`),
     enabled: Boolean(id),
+  })
+}
+
+/** Refresca todo lo que depende de los matches: lista, detalle, contadores, alertas y pendientes. */
+function invalidateMatchDependents(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: reviewKeys.matchesRoot })
+  void qc.invalidateQueries({ queryKey: reviewKeys.matchRoot })
+  void qc.invalidateQueries({ queryKey: reviewKeys.periodRoot })
+  void qc.invalidateQueries({ queryKey: reviewKeys.alertsRoot })
+  void qc.invalidateQueries({ queryKey: reviewKeys.freeTransactionsRoot })
+}
+
+export function useCreateManualMatch(reconciliationId: string | null | undefined) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CreateManualMatchInput) =>
+      api.post<CreateManualMatchResult>(`/reconciliations/${reconciliationId}/matches`, input),
+    onSettled: () => invalidateMatchDependents(qc),
   })
 }
 
@@ -120,10 +190,6 @@ export function usePatchMatch() {
     onError: (_err, _input, ctx) => {
       for (const [key, data] of ctx?.snapshot ?? []) qc.setQueryData(key, data)
     },
-    onSettled: (_data, _err, input) => {
-      void qc.invalidateQueries({ queryKey: reviewKeys.matchesRoot })
-      void qc.invalidateQueries({ queryKey: reviewKeys.match(input.id) })
-      void qc.invalidateQueries({ queryKey: reviewKeys.periodRoot })
-    },
+    onSettled: () => invalidateMatchDependents(qc),
   })
 }

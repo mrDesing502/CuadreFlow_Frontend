@@ -102,7 +102,7 @@ describe('MatchDetailSheet', () => {
     expect(screen.getByText('Transacciones de banco (1)')).toBeInTheDocument()
     expect(screen.getByText('Transacciones de ventas (1)')).toBeInTheDocument()
     expect(screen.getByText(/Ref\. REF-b1/)).toBeInTheDocument()
-    expect(screen.getByText(/Re-emparejar no está disponible/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Re-emparejar' })).toBeInTheDocument()
   })
 
   it('breakdown manual indica que no tiene componentes', async () => {
@@ -179,5 +179,102 @@ describe('MatchDetailSheet', () => {
     server.use(http.get('*/api/v1/matches/m1', () => HttpResponse.json({ error: { code: 'NOT_FOUND', message: 'x', requestId: 'r' } }, { status: 404 })))
     setup()
     expect(await screen.findByText('No se pudo cargar el detalle')).toBeInTheDocument()
+  })
+
+  describe('re-emparejar', () => {
+    const free = [tx('b9', 'bank', 150000), tx('s9', 'sales', 150000)]
+    function mockFree(items: PublicTransaction[] = free) {
+      server.use(
+        http.get('*/api/v1/reconciliations/r1/transactions', ({ request }) => {
+          const source = new URL(request.url).searchParams.get('source')
+          return HttpResponse.json({ data: { items: items.filter((t) => t.source === source), nextCursor: null } })
+        }),
+      )
+    }
+    function mockPatch(status = 200, code?: string) {
+      const state: { body?: unknown } = {}
+      server.use(
+        http.patch('*/api/v1/matches/m1', async ({ request }) => {
+          state.body = await request.json()
+          if (code) return HttpResponse.json({ error: { code, message: 'x', requestId: 'r' } }, { status })
+          return HttpResponse.json({ data: { ...detail({ id: 'm2' }), replacedMatchId: 'm1' } })
+        }),
+      )
+      return state
+    }
+    const openRematch = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Re-emparejar' }))
+      await screen.findByRole('checkbox', { name: /REF-b1/ })
+    }
+
+    it('precarga las actuales, envía el cuerpo y abre el match nuevo', async () => {
+      mockMe('owner')
+      mockMatch(detail())
+      mockFree()
+      const sent = mockPatch()
+      setup()
+      await openRematch()
+      expect(screen.getByRole('checkbox', { name: /REF-b1/ })).toBeChecked()
+      expect(screen.getByRole('button', { name: 'Guardar re-emparejado' })).toBeDisabled() // mismo conjunto
+      expect(screen.getByText(/mismo conjunto/)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('checkbox', { name: /REF-b1/ })) // quitar
+      await userEvent.click(screen.getByRole('checkbox', { name: /REF-b9/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar re-emparejado' }))
+      await waitFor(() =>
+        expect(sent.body).toEqual({ action: 'rematch', version: 3, bankTxIds: ['b9'], salesTxIds: ['s1'] }),
+      )
+      await waitFor(() => expect(useReviewStore.getState().openMatchId).toBe('m2'))
+    })
+
+    it('Cancelar vuelve al detalle', async () => {
+      mockMe('owner')
+      mockMatch(detail())
+      mockFree()
+      setup()
+      await openRematch()
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+      expect(await screen.findByText('Puntaje: 82')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['CONFLICT', 409, /Otro usuario cambió este emparejamiento/],
+      ['INVALID_STATE', 409, /ya pertenece a otro emparejamiento/],
+      ['PERIOD_CLOSED', 409, /período está cerrado/],
+    ])('error %s muestra mensaje', async (code, status, text) => {
+      mockMe('owner')
+      mockMatch(detail())
+      mockFree()
+      mockPatch(status, code)
+      setup()
+      await openRematch()
+      await userEvent.click(screen.getByRole('checkbox', { name: /REF-b1/ }))
+      await userEvent.click(screen.getByRole('checkbox', { name: /REF-b9/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar re-emparejado' }))
+      expect(await screen.findByText(text)).toBeInTheDocument()
+    })
+
+    it('reviewer y período cerrado no ven el botón', async () => {
+      mockMe('reviewer')
+      mockMatch(detail())
+      setup()
+      await screen.findByText(/Solo lectura/)
+      expect(screen.queryByRole('button', { name: 'Re-emparejar' })).not.toBeInTheDocument()
+    })
+
+    it('período cerrado no ve el botón', async () => {
+      mockMe('owner')
+      mockMatch(detail())
+      setup('closed')
+      await screen.findByText('Período cerrado')
+      expect(screen.queryByRole('button', { name: 'Re-emparejar' })).not.toBeInTheDocument()
+    })
+  })
+
+  it('el motivo de rechazo admite máximo 300 caracteres', async () => {
+    mockMe('owner')
+    mockMatch(detail())
+    setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }))
+    expect(screen.getByLabelText(/Motivo del rechazo/)).toHaveAttribute('maxlength', '300')
   })
 })

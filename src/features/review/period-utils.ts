@@ -1,4 +1,4 @@
-import type { AlertType, MatchStatus, Period, PeriodCounters, PeriodStatus } from '@/lib/api-types'
+import type { AlertSeverity, AlertType, MatchStatus, Period, PeriodCounters, PeriodStatus } from '@/lib/api-types'
 
 export const PERIOD_STATUS_LABELS: Record<PeriodStatus, string> = {
   open: 'Abierto',
@@ -29,4 +29,13 @@ export const ALERT_LABELS: Record<AlertType, string> = {
   fecha_fuera_de_rango: 'Fecha fuera de rango',
   duplicado: 'Duplicado',
   pendiente_acreditacion: 'Pendiente de acreditación',
+}
+
+export const SEVERITIES = ['critical', 'high', 'medium', 'low'] as const satisfies readonly AlertSeverity[]
+
+export const SEVERITY_LABELS: Record<AlertSeverity, string> = {
+  critical: 'Crítica',
+  high: 'Alta',
+  medium: 'Media',
+  low: 'Baja',
 }

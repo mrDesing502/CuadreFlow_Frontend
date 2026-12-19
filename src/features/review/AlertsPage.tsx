@@ -1,8 +1,14 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { AlertType } from '@/lib/api-types'
-import { usePeriod, usePeriods } from './api'
+import { useAlerts, usePeriod, usePeriods } from './api'
+import { AlertFilters } from './components/AlertFilters'
+import { AlertsTable } from './components/AlertsTable'
+import { alertFiltersFromParams, alertFiltersToParams } from './components/alert-filters'
+import { MatchDetailSheet } from './components/MatchDetailSheet'
 import { PeriodSelector } from './components/PeriodSelector'
 import { reviewErrorMessage } from './errors'
 import { ALERT_LABELS } from './period-utils'
@@ -20,8 +26,20 @@ function Empty({ title, children }: { title: string; children?: React.ReactNode 
 export function AlertsPage() {
   const periodId = useReviewStore((s) => s.selectedPeriodId)
   const periods = usePeriods()
+  const openMatchId = useReviewStore((s) => s.openMatchId)
+  const setOpenMatchId = useReviewStore((s) => s.setOpenMatchId)
+  const [params, setParams] = useSearchParams()
+  const filters = alertFiltersFromParams(params)
   const periodItems = periods.data?.items ?? []
   const period = usePeriod(periodId)
+  const rec = period.data?.counters.reconciliation ?? null
+  const reconciliationId = rec?.activeRunId ? rec.id : null
+  const alertsQuery = useAlerts(reconciliationId, filters)
+  const items = alertsQuery.data?.pages.flatMap((p) => p.items) ?? []
+
+  // No dejar el detalle abierto al salir de la página.
+  useEffect(() => () => setOpenMatchId(null), [setOpenMatchId])
+
   const types = Object.keys(ALERT_LABELS) as AlertType[]
 
   let body: React.ReactNode
@@ -66,13 +84,45 @@ export function AlertsPage() {
             </li>
           ))}
         </ul>
-        <Alert>
-          <AlertTitle>Detalle no disponible</AlertTitle>
-          <AlertDescription>
-            El detalle de cada alerta requiere un endpoint de backend que aún no existe. Por ahora solo se muestran los
-            conteos por tipo.
-          </AlertDescription>
-        </Alert>
+        {!rec || !rec.activeRunId ? (
+          <Empty title="Este período aún no tiene una conciliación activa.">
+            {rec?.runInProgress
+              ? 'Hay una corrida en curso; el detalle aparecerá cuando termine.'
+              : 'Ejecuta la conciliación para ver el detalle de las alertas.'}{' '}
+            <Link to="/conciliaciones" className="underline">Ir a conciliaciones</Link>
+          </Empty>
+        ) : (
+          <>
+            <AlertFilters filters={filters} onChange={(f) => setParams(alertFiltersToParams(f), { replace: true })} />
+            {alertsQuery.isPending ? (
+              <Skeleton className="h-48 w-full" aria-label="Cargando alertas" />
+            ) : alertsQuery.isError ? (
+              <Alert variant="destructive">
+                <AlertTitle>No se pudieron cargar las alertas</AlertTitle>
+                <AlertDescription className="grid gap-2">
+                  {reviewErrorMessage(alertsQuery.error)}
+                  <Button variant="outline" size="sm" className="w-fit" onClick={() => void alertsQuery.refetch()}>
+                    Reintentar
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ) : items.length === 0 ? (
+              Object.keys(filters).length > 0 ? (
+                <Empty title="No hay alertas que coincidan.">Prueba con otros filtros.</Empty>
+              ) : (
+                <Empty title="No hay alertas abiertas." />
+              )
+            ) : (
+              <AlertsTable
+                items={items}
+                hasNextPage={Boolean(alertsQuery.hasNextPage)}
+                isFetchingNextPage={alertsQuery.isFetchingNextPage}
+                onLoadMore={() => void alertsQuery.fetchNextPage()}
+                onOpenMatch={setOpenMatchId}
+              />
+            )}
+          </>
+        )}
       </div>
     )
   }
@@ -84,6 +134,11 @@ export function AlertsPage() {
         {periodItems.length > 0 && <PeriodSelector periods={periodItems} className="w-full sm:w-64" />}
       </div>
       {body}
+      <MatchDetailSheet
+        matchId={openMatchId}
+        periodStatus={period.data?.status}
+        onClose={() => setOpenMatchId(null)}
+      />
     </section>
   )
 }

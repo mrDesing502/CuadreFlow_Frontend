@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { statSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { creds, login, PERIOD, trackConsole } from './support/helpers'
+import { apiAs, creds, login, PERIOD, periodCounts, selectPeriod, sum, trackConsole } from './support/helpers'
 
 async function uploadFile(page: Page, source: 'Banco' | 'Ventas', file: string, template: RegExp) {
   await page.goto('/cargar')
@@ -17,7 +17,20 @@ async function uploadFile(page: Page, source: 'Banco' | 'Ventas', file: string, 
   await expect(page.getByText('Estado:')).toContainText('Completado', { timeout: 60_000 })
 }
 
-test('owner: cargar, conciliar, confirmar, exportar y cerrar el período', async ({ page }) => {
+const SHOTS = process.env.E2E_SHOTS ?? 'test-results/visual'
+
+async function noHorizontalOverflow(page: Page) {
+  const { scroll, client } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }))
+  expect(scroll, 'scrollWidth <= clientWidth').toBeLessThanOrEqual(client)
+}
+
+// El recorrido es secuencial y el último paso cierra el período: todo lo nuevo va antes.
+test.describe.configure({ mode: 'serial' })
+
+test('owner: cargar, conciliar y confirmar un match', async ({ page }) => {
   const consoleErrors = trackConsole(page)
   await login(page, 'owner')
 
@@ -40,6 +53,168 @@ test('owner: cargar, conciliar, confirmar, exportar y cerrar el período', async
   await expect(dialog.getByText(/ya está confirmado/i)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
+  expect(consoleErrors).toEqual([])
+})
+
+test('owner: tablero, alertas, pendientes, emparejar y re-emparejar', async ({ page, browser }) => {
+  const consoleErrors = trackConsole(page)
+  await login(page, 'owner')
+  const api = await apiAs(browser, 'owner')
+  try {
+    const before = await periodCounts(api.request, PERIOD)
+    const totalBefore = sum(before.alerts)
+    expect(totalBefore, 'el demo genera alertas').toBeGreaterThan(0)
+
+    // Tablero: monto conciliado y severidades reales (sin «No disponible»).
+    await page.goto('/')
+    await selectPeriod(page, PERIOD)
+    const dash = page.getByRole('main')
+    await expect(dash.getByText('Monto conciliado')).toBeVisible()
+    await expect(dash.getByText('No disponible')).toHaveCount(0)
+    const money = dash.locator('dt', { hasText: 'Monto conciliado' }).locator('xpath=following-sibling::dd').first()
+    await expect(money).not.toHaveText(/^\D*0[.,]00\D*$/)
+    const sevLinks = dash.locator('a[href^="/alertas?severity="]')
+    await expect(sevLinks).toHaveCount(4)
+    const withAlerts = Object.entries(before.alertsBySeverity).find(([, n]) => n > 0)
+    expect(withAlerts, 'alguna severidad con alertas').toBeTruthy()
+    const [sev, sevCount] = withAlerts!
+    const link = dash.locator(`a[href="/alertas?severity=${sev}"]`)
+    await expect(link).toContainText(String(sevCount))
+    await link.click()
+
+    // /alertas filtrada por severidad: motivo y monto en la tabla.
+    await expect(page).toHaveURL(new RegExp(`/alertas\\?.*severity=${sev}`))
+    const table = page.getByRole('table', { name: 'Alertas abiertas' })
+    await expect(table).toBeVisible()
+    await expect(page.getByLabel('Severidad', { exact: true })).not.toHaveValue('')
+    const rows = table.locator('tbody tr')
+    expect(await rows.count()).toBeGreaterThan(0)
+    const first = rows.first()
+    await expect(first.locator('td').nth(2)).not.toHaveText('')
+    await expect(first.locator('td').nth(4)).toContainText(/\d/)
+
+    // Filtro por tipo: todas las filas son de ese tipo.
+    await page.getByLabel('Severidad', { exact: true }).selectOption('')
+    const typeSel = page.getByLabel('Tipo', { exact: true })
+    const [typeKey, typeCount] = Object.entries(before.alerts).find(([, n]) => n > 0)!
+    await typeSel.selectOption(typeKey)
+    await expect(page).toHaveURL(new RegExp(`type=${typeKey}`))
+    const label = (await typeSel.locator('option:checked').textContent())!.trim()
+    await expect(rows.first()).toBeVisible()
+    if (typeCount <= 50) await expect(rows).toHaveCount(typeCount)
+    for (const cell of await rows.locator('td:nth-child(2)').allTextContents()) expect(cell).toContain(label)
+
+    // Pendientes: buscar, elegir uno de ventas y uno de banco, emparejar.
+    await page.goto('/pendientes')
+    await selectPeriod(page, PERIOD)
+    const bankList = page.getByRole('list', { name: 'Disponibles de banco' })
+    const salesList = page.getByRole('list', { name: 'Disponibles de ventas' })
+    await expect(bankList).toBeVisible()
+    await expect(salesList).toBeVisible()
+    const salesItem = salesList.getByRole('listitem').first()
+    const bankItem = bankList.getByRole('listitem').first()
+    const salesText = (await salesItem.textContent())!
+    const bankText = (await bankItem.textContent())!
+
+    // Búsqueda: una cadena imposible vacía la lista y limpiarla la restaura.
+    const search = page.getByLabel('Buscar en ventas')
+    await search.fill('zzz-sin-resultados-zzz')
+    await expect(page.getByText('Sin resultados para la búsqueda.')).toBeVisible()
+    await search.fill('')
+    await expect(salesList.getByRole('listitem').first()).toBeVisible()
+
+    await salesItem.getByRole('checkbox').check()
+    await bankItem.getByRole('checkbox').check()
+    await expect(page.getByRole('list', { name: 'Seleccionadas de ventas' }).getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('list', { name: 'Seleccionadas de banco' }).getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByLabel('Resumen de la selección')).toContainText('Diferencia')
+    await page.getByRole('button', { name: 'Emparejar', exact: true }).click()
+    await expect(page.getByText('Emparejamiento creado')).toBeVisible()
+
+    // Salieron de libres y bajó el conteo de alertas.
+    await expect(salesList.getByText(salesText, { exact: true })).toHaveCount(0)
+    await expect(bankList.getByText(bankText, { exact: true })).toHaveCount(0)
+    await expect.poll(async () => sum((await periodCounts(api.request, PERIOD)).alerts)).toBeLessThan(totalBefore)
+
+    // Abrir el match nuevo y re-emparejarlo agregando otra venta libre.
+    await page.getByRole('button', { name: 'Ver emparejamiento' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Detalle del emparejamiento' })
+    await expect(dialog.getByText('Transacciones de ventas (1)')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Re-emparejar' }).click()
+    const picker = dialog.getByRole('region', { name: 'Re-emparejar' })
+    await expect(picker).toBeVisible()
+    await noHorizontalOverflow(page)
+    const extra = picker.getByRole('list', { name: 'Disponibles de ventas' }).getByRole('listitem').filter({ has: page.locator('input:not(:checked)') }).first()
+    await extra.getByRole('checkbox').check()
+    await picker.getByRole('button', { name: 'Guardar re-emparejado' }).click()
+    // Se abre el match nuevo: ahora con dos ventas.
+    await expect(dialog.getByText('Transacciones de ventas (2)')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Re-emparejar' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  } finally {
+    await api.close()
+  }
+  expect(consoleErrors).toEqual([])
+})
+
+test('reviewer: /pendientes es solo lectura', async ({ page }) => {
+  const errors = trackConsole(page)
+  await login(page, 'reviewer')
+  await page.goto('/pendientes')
+  await selectPeriod(page, PERIOD)
+  await expect(page.getByText('Solo lectura: tu rol no permite emparejar.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Emparejar', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Disponibles de banco' })).toBeVisible()
+  await expect(page.getByRole('checkbox').first()).toBeDisabled()
+
+  await page.goto('/conciliaciones')
+  await selectPeriod(page, PERIOD)
+  await page.getByTestId('match-row').first().click()
+  const dialog = page.getByRole('dialog', { name: 'Detalle del emparejamiento' })
+  await expect(dialog.getByRole('heading').first()).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Re-emparejar' })).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+for (const vp of [
+  { name: 'movil', width: 390, height: 844 },
+  { name: 'escritorio', width: 1512, height: 900 },
+]) {
+  test(`visual F9 a ${vp.width}px: sin desborde en /, /alertas, /pendientes y panel con picker`, async ({ page }) => {
+    const errors = trackConsole(page)
+    await page.setViewportSize({ width: vp.width, height: vp.height })
+    await login(page, 'owner')
+    for (const [route, name] of [['/', 'tablero'], ['/alertas', 'alertas'], ['/pendientes', 'pendientes']] as const) {
+      await page.goto(route)
+      await selectPeriod(page, PERIOD)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      if (route === '/alertas') await expect(page.getByRole('table', { name: 'Alertas abiertas' })).toBeVisible()
+      if (route === '/pendientes') await expect(page.getByRole('list', { name: 'Disponibles de banco' })).toBeVisible()
+      if (route === '/') await expect(page.getByText('Severidad de alertas')).toBeVisible()
+      await noHorizontalOverflow(page)
+      await page.screenshot({ path: `${SHOTS}/f9-${name}-${vp.name}.png`, fullPage: true })
+    }
+    await page.goto('/conciliaciones')
+    await selectPeriod(page, PERIOD)
+    await page.getByTestId('match-row').first().click()
+    const dialog = page.getByRole('dialog', { name: 'Detalle del emparejamiento' })
+    await dialog.getByRole('button', { name: 'Re-emparejar' }).click()
+    const picker = dialog.getByRole('region', { name: 'Re-emparejar' })
+    await expect(picker.getByRole('list', { name: 'Disponibles de ventas' })).toBeVisible()
+    await noHorizontalOverflow(page)
+    await page.screenshot({ path: `${SHOTS}/f9-panel-picker-${vp.name}.png` })
+    await dialog.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await page.screenshot({ path: `${SHOTS}/f9-panel-picker-fin-${vp.name}.png` })
+    expect(errors).toEqual([])
+  })
+}
+
+test('owner: exportar y cerrar el período', async ({ page }) => {
+  const consoleErrors = trackConsole(page)
+  await login(page, 'owner')
+  await page.goto('/conciliaciones')
+  await selectPeriod(page, PERIOD)
 
   // Exportar Excel y descargar.
   await page.getByRole('button', { name: 'Exportar Excel' }).click()

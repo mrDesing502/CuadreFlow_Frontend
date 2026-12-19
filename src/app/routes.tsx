@@ -27,6 +27,7 @@ export const appRoutes: RouteObject[] = [
           { path: 'cargar', element: lazyPage(() => named(import('@/features/imports/UploadPage'), 'UploadPage')) },
           { path: 'conciliaciones', element: lazyPage(() => named(import('@/features/review/ReconciliationsPage'), 'ReconciliationsPage')) },
           { path: 'alertas', element: lazyPage(() => named(import('@/features/review/AlertsPage'), 'AlertsPage')) },
+          { path: 'pendientes', element: lazyPage(() => named(import('@/features/review/PendingPage'), 'PendingPage')) },
           { path: 'periodos', element: lazyPage(() => named(import('@/features/periods/PeriodsPage'), 'PeriodsPage')) },
           { path: 'ajustes', element: lazyPage(() => named(import('@/features/settings/SettingsPage'), 'SettingsPage')) },
         ],

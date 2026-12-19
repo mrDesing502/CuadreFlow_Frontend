@@ -111,7 +111,8 @@ Con ambas cargas completadas, en **Tablero** (`/`) o **Conciliaciones** (`/conci
 
 - **Tablero** (`/`): elige el período `2026-11`; verás el % conciliado, conteo por estado y alertas por tipo.
 - **Conciliaciones** (`/conciliaciones`): tabla con filtros Estado, Pase, Score mínimo, Score máximo y Orden. Pulsa una fila para abrir el detalle (desglose del score y transacciones de banco y ventas). Ahí, **Confirmar** o **Rechazar** (motivo opcional, luego **Confirmar rechazo**); solo el owner.
-- **Alertas** (`/alertas`): resumen por tipo (ver limitaciones).
+- **Alertas** (`/alertas`): resumen por tipo y tabla con motivo, severidad y monto; filtros por tipo y severidad (también desde las severidades del Tablero) y «Ver emparejamiento».
+- **Pendientes** (`/pendientes`): movimientos sin emparejar; busca, elige de uno a cinco de banco y de ventas y pulsa **Emparejar**. En el detalle de un match, **Re-emparejar** cambia sus transacciones. Solo el owner; el reviewer ve la lista en solo lectura.
 - **Ajustes** (`/ajustes`): cuenta, configuración de la conciliación (tolerancias, umbrales, severidad, comisiones, retención), plantillas y alias. Los cambios se aplican en la próxima conciliación.
 
 ## 6. Exportar
@@ -131,6 +132,7 @@ En **Períodos** (`/periodos`), solo owner: **Cerrar período** y luego **Confir
 | `/cargar`         | Cargar           | Sí    | Sí (no guarda plantillas)   |
 | `/conciliaciones` | Conciliaciones   | Sí    | Solo lectura y exportar     |
 | `/alertas`        | Alertas          | Sí    | Sí                          |
+| `/pendientes`     | Pendientes       | Sí    | Solo lectura                |
 | `/periodos`       | Períodos         | Sí    | Solo lectura                |
 | `/ajustes`        | Ajustes          | Sí    | Solo lectura                |
 
@@ -167,7 +169,6 @@ docs/PLAN.md        # Fases y tareas
 
 # Limitaciones conocidas
 
-- **Alertas:** el backend no tiene endpoint de listado; solo se muestran contadores por tipo (de `GET /periods/:id`).
 - **Sin re-emparejar:** no hay listado de transacciones pendientes, así que un match solo se confirma o rechaza.
 - **Polling en vez de SSE:** el estado de jobs y exportaciones se consulta periódicamente.
 - Importes y severidad agregados no están disponibles (el backend no los expone).

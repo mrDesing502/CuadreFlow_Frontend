@@ -42,7 +42,7 @@ const period = (reconciliation: unknown) => ({
   version: 0,
   startsAt: '',
   endsAt: '',
-  counters: { imports: {}, reconciliation, alerts: {}, matches: {} },
+  counters: { imports: {}, reconciliation, alerts: {}, alertsBySeverity: {}, matches: {}, reconciledCents: {} },
 })
 const rec = { id: 'r1', activeRunId: 'run1', activeRunStatus: 'done', runInProgress: false, stale: false, staleReason: null }
 
