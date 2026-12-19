@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_MAPPING_PARSE, mappingSchema, toTemplateInput, type MappingValues } from './mapping-schema'
+import type { Template } from '@/lib/api-types'
+import {
+  columnTextIssues,
+  DEFAULT_MAPPING_PARSE,
+  mappingSchema,
+  templateToValues,
+  toTemplateInput,
+  toTemplateUpdate,
+  type MappingValues,
+} from './mapping-schema'
 
 const emptyCols = {
   date: '', amount: '', debit: '', credit: '', type: '', reference: '', description: '', currency: '', counterparty: '',
@@ -81,5 +90,68 @@ describe('toTemplateInput', () => {
     const out = toTemplateInput(v, headers)
     expect(out.sheet).toBe(2)
     expect(out.parse.delimiter).toBeUndefined()
+  })
+})
+
+describe('toTemplateUpdate', () => {
+  const tpl = (over: Partial<Template> = {}): Template =>
+    ({
+      id: 't1', scope: 'business', name: 'Mi banco', source: 'bank', bankCode: 'BI', fileType: 'csv', sheet: null,
+      headerRow: 0, hasFingerprint: true, columns: { date: 'Fecha', amount: 3 },
+      parse: { dateFormat: 'dd/MM/yyyy', decimalSep: '.', thousandsSep: ',', signMode: 'signed', delimiter: ';' },
+      defaultCurrency: 'USD', version: 4, createdAt: '', updatedAt: '', ...over,
+    }) as Template
+
+  it('sin cambios reenvía referencias originales con su tipo, version y defaultCurrency; sin headers ni bankCode', () => {
+    const t = tpl()
+    const out = toTemplateUpdate(templateToValues(t), t)
+    expect(out).toEqual({
+      version: 4, name: 'Mi banco', headerRow: 0, columns: { date: 'Fecha', amount: 3 },
+      parse: { dateFormat: 'dd/MM/yyyy', decimalSep: '.', thousandsSep: ',', signMode: 'signed', delimiter: ';' },
+      defaultCurrency: 'USD',
+    })
+    expect(out).not.toHaveProperty('headers')
+    expect(out).not.toHaveProperty('bankCode')
+    expect(out).not.toHaveProperty('sheet')
+  })
+  it('texto de dígitos 0-49 cambiado se envía como número; otro texto como nombre', () => {
+    const t = tpl()
+    const v = templateToValues(t)
+    v.columns.date = '7'
+    v.columns.reference = '50'
+    v.columns.description = ' Detalle '
+    expect(toTemplateUpdate(v, t).columns).toEqual({ date: 7, amount: 3, reference: '50', description: 'Detalle' })
+  })
+  it('un encabezado original con dígitos conserva su tipo string', () => {
+    const t = tpl({ columns: { date: '5', amount: 1 } })
+    expect(toTemplateUpdate(templateToValues(t), t).columns).toEqual({ date: '5', amount: 1 })
+  })
+  it('nulos en parse/columns/sheet cuentan como vacío', () => {
+    const t = tpl({ columns: { date: 'Fecha', amount: null as never }, parse: { dateFormat: 'dd/MM/yyyy', decimalSep: '.', thousandsSep: ',', signMode: 'signed', delimiter: null as never, encoding: null as never } })
+    const v = templateToValues(t)
+    expect(v.columns.amount).toBe('')
+    expect(v.parse.delimiter).toBe('')
+    const out = toTemplateUpdate(v, t)
+    expect(out.columns).toEqual({ date: 'Fecha' })
+    expect(out.parse).not.toHaveProperty('delimiter')
+  })
+  it('xlsx: hoja vaciada manda 0; sin hoja original la omite; cambio numérico/texto', () => {
+    const x = tpl({ fileType: 'xlsx', sheet: 'Movs', parse: { dateFormat: 'dd/MM/yyyy', decimalSep: '.', thousandsSep: ',', signMode: 'signed' } })
+    const v = templateToValues(x)
+    expect(toTemplateUpdate(v, x).sheet).toBe('Movs')
+    expect(toTemplateUpdate({ ...v, sheet: '' }, x).sheet).toBe(0)
+    expect(toTemplateUpdate({ ...v, sheet: '2' }, x).sheet).toBe(2)
+    const y = tpl({ fileType: 'xlsx', sheet: null })
+    expect(toTemplateUpdate({ ...templateToValues(y), sheet: '' }, y)).not.toHaveProperty('sheet')
+    const z = tpl({ fileType: 'xlsx', sheet: 1 })
+    expect(toTemplateUpdate(templateToValues(z), z).sheet).toBe(1)
+  })
+  it('columnTextIssues marca nombres inválidos y acepta índices y valores sin cambios', () => {
+    const t = tpl({ columns: { date: 'Fecha', amount: 'Monto $' as never } })
+    const v = templateToValues(t)
+    expect(columnTextIssues(v, t)).toEqual({})
+    v.columns.reference = 'a<b'
+    v.columns.description = '12'
+    expect(Object.keys(columnTextIssues(v, t))).toEqual(['reference'])
   })
 })

@@ -24,12 +24,15 @@ import {
 import { cn } from '@/lib/utils'
 import { canEdit } from '@/features/auth/permissions'
 import { useMe } from '@/features/auth/hooks'
-import { useCreateTemplate } from '../api'
+import { useCreateTemplate, useUpdateTemplate } from '../api'
 import {
   COLUMN_LABELS,
   DEFAULT_MAPPING_PARSE,
+  columnTextIssues,
   mappingSchema,
+  templateToValues,
   toTemplateInput,
+  toTemplateUpdate,
   type MappingValues,
 } from '../mapping-schema'
 
@@ -41,6 +44,10 @@ export interface ColumnMappingFormProps {
   mappingIssues?: { path?: string; message: string }[]
   onSaved: (t: Template) => void
   onCancel?: () => void
+  /** Si se pasa, el formulario edita esa plantilla (sin archivo: columnas como texto). */
+  template?: Template
+  /** Edición: el servidor rechazó la versión por desactualizada. */
+  onStale?: (err: ApiError) => void
 }
 
 const SIGN_LABELS: Record<(typeof SIGN_MODES)[number], string> = {
@@ -104,16 +111,21 @@ export function ColumnMappingForm({
   mappingIssues,
   onSaved,
   onCancel,
+  template,
+  onStale,
 }: ColumnMappingFormProps) {
   const uid = useId()
   const me = useMe()
   const mayEdit = canEdit(me.data?.role)
   const showReadOnlyNotice = !me.isPending && !mayEdit
-  const create = useCreateTemplate()
+  const createMut = useCreateTemplate()
+  const updateMut = useUpdateTemplate()
+  const create = template ? updateMut : createMut
+  const isEdit = !!template
 
   const form = useForm<MappingValues>({
     resolver: zodResolver(mappingSchema),
-    defaultValues: {
+    defaultValues: template ? templateToValues(template) : {
       name: '',
       source,
       fileType,
@@ -142,9 +154,24 @@ export function ColumnMappingForm({
   const onSubmit = handleSubmit(async (values) => {
     create.reset()
     try {
-      const saved = await create.mutateAsync(toTemplateInput(values, headers))
+      let saved: Template
+      if (template) {
+        const issues = columnTextIssues(values, template)
+        const keys = Object.keys(issues) as ColumnKey[]
+        if (keys.length > 0) {
+          for (const k of keys) setError(`columns.${k}`, { type: 'validate', message: issues[k] })
+          return
+        }
+        saved = await updateMut.mutateAsync({ id: template.id, input: toTemplateUpdate(values, template) })
+      } else {
+        saved = await createMut.mutateAsync(toTemplateInput(values, headers))
+      }
       onSaved(saved)
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'CONFLICT' && e.details.some((d) => d.path === 'version')) {
+        onStale?.(e)
+        return
+      }
       if (e instanceof ApiError && e.code === 'VALIDATION_ERROR') {
         for (const d of e.details) {
           if (d.path && isKnownPath(d.path)) {
@@ -172,7 +199,7 @@ export function ColumnMappingForm({
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5" aria-label="Mapeo de columnas">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5" aria-label={isEdit ? 'Editar plantilla' : 'Mapeo de columnas'}>
       {mappingIssues && mappingIssues.length > 0 && (
         <Alert>
           <AlertTitle>El archivo no coincide con la plantilla</AlertTitle>
@@ -192,7 +219,7 @@ export function ColumnMappingForm({
       {showReadOnlyNotice && (
         <Alert id={`${uid}-readonly`}>
           <AlertTitle>Solo lectura</AlertTitle>
-          <AlertDescription>Solo el propietario puede crear plantillas de mapeo.</AlertDescription>
+          <AlertDescription>{isEdit ? 'Solo el propietario puede editar plantillas de mapeo.' : 'Solo el propietario puede crear plantillas de mapeo.'}</AlertDescription>
         </Alert>
       )}
 
@@ -217,7 +244,9 @@ export function ColumnMappingForm({
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-sm font-medium">Columnas</legend>
         <p className="text-xs text-muted-foreground">
-          Elige qué encabezado del archivo corresponde a cada dato. Los marcados con * son obligatorios.
+          {isEdit
+            ? 'Escribe el nombre del encabezado de cada columna, o su número de columna contando desde 0 (0 = primera). Los marcados con * son obligatorios.'
+            : 'Elige qué encabezado del archivo corresponde a cada dato. Los marcados con * son obligatorios.'}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           {COLUMN_KEYS.map((key) => {
@@ -232,23 +261,34 @@ export function ColumnMappingForm({
                   {isReq && <span aria-hidden="true"> *</span>}
                 </>
               } error={e} hint={hint}>
-                <select
-                  id={fid}
-                  className={selectClass}
-                  aria-invalid={!!e}
-                  aria-required={isReq}
-                  aria-describedby={describedBy(fid, e, hint)}
-                  {...register(`columns.${key}`)}
-                >
-                  <option value="">— sin asignar —</option>
-                  {headers.map((h, i) =>
-                    h.trim() === '' ? null : (
-                      <option key={`${i}-${h}`} value={h}>
-                        {h}
-                      </option>
-                    ),
-                  )}
-                </select>
+                {isEdit ? (
+                  <Input
+                    id={fid}
+                    autoComplete="off"
+                    aria-invalid={!!e}
+                    aria-required={isReq}
+                    aria-describedby={describedBy(fid, e, hint)}
+                    {...register(`columns.${key}`)}
+                  />
+                ) : (
+                  <select
+                    id={fid}
+                    className={selectClass}
+                    aria-invalid={!!e}
+                    aria-required={isReq}
+                    aria-describedby={describedBy(fid, e, hint)}
+                    {...register(`columns.${key}`)}
+                  >
+                    <option value="">— sin asignar —</option>
+                    {headers.map((h, i) =>
+                      h.trim() === '' ? null : (
+                        <option key={`${i}-${h}`} value={h}>
+                          {h}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                )}
               </Field>
             )
           })}
@@ -256,7 +296,7 @@ export function ColumnMappingForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-medium">Formato de los datos</legend>
+        <legend className="mb-3 text-sm font-medium">Formato de los datos</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField id={id('dateFormat')} label="Formato de fecha" error={errors.parse?.dateFormat?.message}
             reg={register('parse.dateFormat')} options={DATE_FORMATS.map((v) => [v, v])} />
@@ -313,7 +353,7 @@ export function ColumnMappingForm({
           disabled={!mayEdit || create.isPending}
           aria-describedby={showReadOnlyNotice ? `${uid}-readonly` : undefined}
         >
-          {create.isPending ? 'Guardando…' : 'Guardar plantilla'}
+          {create.isPending ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Guardar plantilla'}
         </Button>
       </div>
     </form>
