@@ -10,6 +10,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           <li key={to}>
             <NavLink
               to={to}
+              end={to === '/'}
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(

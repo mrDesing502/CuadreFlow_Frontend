@@ -64,10 +64,10 @@ function mockMatch(m: MatchDetail) {
   server.use(http.get('*/api/v1/matches/m1', () => HttpResponse.json({ data: m })))
 }
 
-function setup() {
+function setup(periodStatus?: 'open' | 'closed' | 'closing' | 'purging') {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MatchDetailSheet matchId="m1" onClose={() => useReviewStore.getState().setOpenMatchId(null)} />
+      <MatchDetailSheet matchId="m1" periodStatus={periodStatus} onClose={() => useReviewStore.getState().setOpenMatchId(null)} />
     </QueryClientProvider>,
   )
 }
@@ -75,6 +75,22 @@ function setup() {
 beforeEach(() => useReviewStore.setState({ openMatchId: 'm1' }))
 
 describe('MatchDetailSheet', () => {
+  it('período cerrado oculta Confirmar/Rechazar y avisa', async () => {
+    mockMe('owner')
+    mockMatch(detail())
+    setup('closed')
+    expect(await screen.findByText('Período cerrado')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument()
+  })
+
+  it('período abierto mantiene las acciones', async () => {
+    mockMe('owner')
+    mockMatch(detail())
+    setup('open')
+    expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeEnabled()
+  })
+
   it('muestra estado, puntaje, desglose automático y transacciones', async () => {
     mockMe('owner')
     mockMatch(detail())

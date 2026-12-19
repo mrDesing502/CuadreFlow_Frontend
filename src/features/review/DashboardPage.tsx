@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { AlertType, ImportSource, ImportStatus, MatchStatus, PeriodCounters } from '@/lib/api-types'
 import { usePeriod, usePeriods } from './api'
+import { RunReconciliationButton } from './components/RunReconciliationButton'
 import { PeriodSelector } from './components/PeriodSelector'
 import { reviewErrorMessage } from './errors'
 import { ALERT_LABELS, reconciledRatio } from './period-utils'
@@ -64,7 +65,11 @@ function ReconciliationState({ counters }: { counters: PeriodCounters }) {
     const byStatus = counters.imports[src] ?? {}
     const parts = (Object.keys(IMPORT_STATUS_LABELS) as ImportStatus[])
       .filter((st) => (byStatus[st] ?? 0) > 0)
-      .map((st) => `${integer.format(byStatus[st] ?? 0)} ${IMPORT_STATUS_LABELS[st].toLowerCase()}`)
+      .map((st) => {
+        const n = byStatus[st] ?? 0
+        const label = st === 'done' && n === 1 ? 'listo' : IMPORT_STATUS_LABELS[st].toLowerCase()
+        return `${integer.format(n)} ${label}`
+      })
     return { src, text: parts.length ? parts.join(', ') : 'Sin archivos' }
   })
   return (
@@ -186,7 +191,12 @@ export function DashboardPage() {
       ) : (
         <>
           <PeriodSelector periods={items} className="max-w-xs" />
-          {selectedId && items.some((p) => p.id === selectedId) && <PeriodSummary id={selectedId} />}
+          {selectedId && items.some((p) => p.id === selectedId) && (
+            <>
+              <RunReconciliationButton periodId={selectedId} />
+              <PeriodSummary id={selectedId} />
+            </>
+          )}
         </>
       )}
     </div>

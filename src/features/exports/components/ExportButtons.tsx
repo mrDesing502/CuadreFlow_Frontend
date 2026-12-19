@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import type { CreateExportResult, ExportFormat } from '@/lib/api-types'
+import { useCreateExport, useDownloadExport, useExportStatus } from '../api'
+import { exportErrorMessage } from '../errors'
+
+const LABELS: Record<ExportFormat, string> = { xlsx: 'Excel', pdf: 'PDF' }
+
+const GONE_TEXT = 'La exportación caducó o el archivo ya no está disponible. Genera una nueva.'
+
+function ExportControl({ reconciliationId, format, enabled }: { reconciliationId: string; format: ExportFormat; enabled: boolean }) {
+  const label = LABELS[format]
+  const [result, setResult] = useState<CreateExportResult | null>(null)
+  const create = useCreateExport(reconciliationId)
+  const status = useExportStatus(result)
+  const download = useDownloadExport()
+
+  const generating = create.isPending || (result !== null && !status.ready && !status.expired && !status.failed)
+
+  const problem = create.isError
+    ? { title: `No se pudo generar el ${label}`, text: exportErrorMessage(create.error) }
+    : status.failed
+      ? { title: `Falló la exportación a ${label}`, text: status.failedReason ?? 'Inténtalo de nuevo.' }
+      : status.expired
+        ? { title: `La exportación a ${label} caducó`, text: GONE_TEXT }
+        : download.isError
+          ? { title: `No se pudo descargar el ${label}`, text: exportErrorMessage(download.error) }
+          : null
+
+  const start = () => {
+    setResult(null)
+    download.reset()
+    create.mutate({ format }, { onSuccess: (r) => setResult(r) })
+  }
+
+  return (
+    <>
+      <Button variant="outline" onClick={start} disabled={!enabled || generating} className="flex-1 sm:flex-none">
+        {generating ? `Generando ${label}…` : `Exportar ${label}`}
+      </Button>
+      {status.ready && result && (
+        <Button
+          onClick={() =>
+            download.mutate({ exportId: result.exportId, fallbackName: `conciliacion-${result.exportId}.${format}` })
+          }
+          disabled={download.isPending}
+          className="flex-1 sm:flex-none"
+        >
+          {download.isPending ? 'Descargando…' : `Descargar ${label}`}
+        </Button>
+      )}
+      <span className="sr-only" role="status" aria-live="polite">
+        {generating ? `Generando ${label}…` : status.ready ? `${label} listo para descargar.` : ''}
+      </span>
+      {problem && (
+        <Alert variant="destructive" role="alert" className="basis-full">
+          <AlertTitle>{problem.title}</AlertTitle>
+          <AlertDescription>{problem.text}</AlertDescription>
+        </Alert>
+      )}
+    </>
+  )
+}
+
+export function ExportButtons({ reconciliationId, runDone }: { reconciliationId: string; runDone: boolean }) {
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Exportar conciliación">
+        {(['xlsx', 'pdf'] as const).map((f) => (
+          <ExportControl key={f} reconciliationId={reconciliationId} format={f} enabled={runDone} />
+        ))}
+      </div>
+      {!runDone && (
+        <p className="text-sm text-muted-foreground">Podrás exportar cuando la corrida activa termine.</p>
+      )}
+    </div>
+  )
+}

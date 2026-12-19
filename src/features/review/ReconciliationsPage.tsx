@@ -9,6 +9,8 @@ import { reviewErrorMessage } from './errors'
 import { useReviewStore } from './store'
 import { MatchesTable } from './components/MatchesTable'
 import { MatchDetailSheet } from './components/MatchDetailSheet'
+import { ExportButtons } from '@/features/exports/components/ExportButtons'
+import { RunReconciliationButton } from './components/RunReconciliationButton'
 import { MatchFilters } from './components/MatchFilters'
 import { filtersFromParams, filtersToParams } from './components/match-filters'
 
@@ -102,8 +104,16 @@ export function ReconciliationsPage() {
         <h1 className="text-2xl font-semibold">Conciliaciones</h1>
         {periodItems.length > 0 && <PeriodSelector periods={periodItems} className="w-full sm:w-64" />}
       </div>
+      {periodId && <RunReconciliationButton periodId={periodId} />}
+      {reconciliationId && (
+        <ExportButtons reconciliationId={reconciliationId} runDone={rec?.activeRunStatus === 'done'} />
+      )}
       {body}
-      <MatchDetailSheet matchId={openMatchId} onClose={() => setOpenMatchId(null)} />
+      <MatchDetailSheet
+        matchId={openMatchId}
+        periodStatus={period.data?.status}
+        onClose={() => setOpenMatchId(null)}
+      />
     </section>
   )
 }

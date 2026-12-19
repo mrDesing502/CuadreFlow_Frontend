@@ -445,9 +445,15 @@ export interface ClosePeriodResult {
   jobId: string
 }
 
-export interface ReopenPeriodInput {
+/** POST /periods/:id/close (202, solo owner): body `{version}` (entero >= 1). El período queda `closing` hasta que el job `close-<id>-v<version>` termine. */
+export interface ClosePeriodInput {
   version: number
-  reason: string // 10-500
+}
+
+/** POST /periods/:id/reopen (200, solo owner): responde el Period reabierto (sin envoltorio). */
+export interface ReopenPeriodInput {
+  version: number // entero >= 0
+  reason: string // 10-500 tras trim
 }
 
 // ---- Ajustes ----
@@ -484,7 +490,21 @@ export interface CreateExportResult {
   jobId: string
 }
 
+export type ExportStatus = 'queued' | 'processing' | 'done' | 'failed' | 'expired'
+export const EXPORT_FORMATS: ExportFormat[] = ['xlsx', 'pdf']
+
+/** POST /reconciliations/:id/exports (202, cualquier rol): body `{format}` estricto. */
+export interface CreateExportInput {
+  format: ExportFormat
+}
+
+/** toPublicExport del backend (GET /exports/:id). `sizeBytes`/`expiresAt` solo cuando está `done`. */
 export interface ExportRecord {
   id: string
-  [key: string]: unknown
+  status: ExportStatus
+  format: ExportFormat
+  sizeBytes?: number
+  expiresAt?: string
+  reconciliationId: string
+  createdAt: string
 }
