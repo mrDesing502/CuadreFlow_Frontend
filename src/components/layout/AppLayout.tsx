@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { LogOutIcon, MenuIcon } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { ROLE_LABEL } from '@/features/auth/permissions'
 import { useLogout, useMe } from '@/features/auth/hooks'
+import { ApiError } from '@/lib/api'
 import { SidebarNav } from './SidebarNav'
 
 export function AppLayout() {
   const { data: me } = useMe()
   const logout = useLogout()
   const [open, setOpen] = useState(false)
+  const logoutFailed = logout.isError && !(logout.error instanceof ApiError && logout.error.status === 401)
 
   return (
     <div className="flex min-h-svh">
@@ -45,6 +48,13 @@ export function AppLayout() {
             </Button>
           </div>
         </header>
+        {logoutFailed && (
+          <Alert variant="destructive" className="mx-4 mt-4 w-auto md:mx-6">
+            <AlertDescription>
+              No se pudo cerrar la sesión y sigue abierta en este equipo. Inténtalo de nuevo.
+            </AlertDescription>
+          </Alert>
+        )}
         <main className="flex-1 p-4 md:p-6">
           <Outlet />
         </main>

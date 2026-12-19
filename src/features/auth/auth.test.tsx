@@ -71,4 +71,31 @@ describe('auth', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
     expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument()
   })
+
+  it('si el logout falla avisa y no muestra el login', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () => HttpResponse.json({ data: user })),
+      http.post('*/api/v1/auth/logout', () =>
+        HttpResponse.json({ error: { code: 'INTERNAL', message: 'x' } }, { status: 500 }),
+      ),
+      http.get('*/api/v1/periods', () => HttpResponse.json({ data: { items: [], nextCursor: null } })),
+    )
+    const router = renderApp('/')
+    const button = await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await userEvent.click(button)
+    expect(await screen.findByText(/No se pudo cerrar la sesión/)).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+    expect(button).toBeEnabled()
+  })
+
+  it('si el logout responde 401 la sesión ya no existe: vuelve a /login', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () => HttpResponse.json({ data: user })),
+      http.post('*/api/v1/auth/logout', unauthorized),
+      http.get('*/api/v1/periods', () => HttpResponse.json({ data: { items: [], nextCursor: null } })),
+    )
+    const router = renderApp('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+  })
 })

@@ -23,6 +23,14 @@ export const importKeys = {
 /** El backend (multer) espera el archivo en el campo `file`. */
 export const UPLOAD_FIELD = 'file'
 export const JOB_POLL_MS = 1500
+/** Tras ~1 min el sondeo se espacia para no agotar el límite de peticiones por IP del backend. */
+export const JOB_POLL_SLOW_MS = 5000
+const FAST_POLLS = 40
+
+export function jobPollInterval(state: Job['state'] | undefined, polls: number): number | false {
+  if (state === 'completed' || state === 'failed') return false
+  return polls < FAST_POLLS ? JOB_POLL_MS : JOB_POLL_SLOW_MS
+}
 
 export function useTemplates(params: TemplateListParams = {}) {
   return useQuery({
@@ -103,15 +111,13 @@ export function useImport(id: string | null | undefined) {
   })
 }
 
-/** Consulta el job cada ~1,5 s hasta `completed`/`failed`; sin id no hace nada. */
+/** Consulta el job cada ~1,5 s (5 s tras el primer minuto) hasta `completed`/`failed`; sin id no hace nada. */
 export function useJob(id: string | null | undefined) {
   return useQuery({
     queryKey: importKeys.job(id ?? ''),
     queryFn: () => api.get<Job>(`/jobs/${id}`),
     enabled: Boolean(id),
-    refetchInterval: (query) => {
-      const state = query.state.data?.state
-      return state === 'completed' || state === 'failed' ? false : JOB_POLL_MS
-    },
+    refetchInterval: ({ state }) =>
+      jobPollInterval(state.data?.state, state.dataUpdateCount + state.errorUpdateCount),
   })
 }
