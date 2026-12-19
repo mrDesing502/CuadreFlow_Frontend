@@ -18,21 +18,19 @@ import {
   type PublicTransaction,
 } from '@/lib/api-types'
 import { useMatch, usePatchMatch } from '../api'
-import { isVersionConflict, reviewErrorMessage } from '../errors'
-import { formatCents } from './format'
+import { isVersionConflict, pickerErrorMessage, reviewErrorMessage } from '../errors'
+import { useReviewStore } from '../store'
+import { formatCents, formatDay } from './format'
 import { PASS_LABELS, STATUS_LABELS } from './match-filters'
+import { TransactionPicker, type PickerValue } from './TransactionPicker'
+import { validateSelection } from './transaction-selection'
 
-const REASON_MAX = 500
+const REASON_MAX = 300
 const reasonSchema = z.object({
   reason: z.string().trim().max(REASON_MAX, `Máximo ${REASON_MAX} caracteres.`),
 })
 type ReasonForm = z.infer<typeof reasonSchema>
 
-
-/** `day` = días desde 1970-01-01. */
-function formatDay(day: number): string {
-  return new Intl.DateTimeFormat('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(day * 86_400_000))
-}
 
 /** Confirmar/rechazar solo tienen sentido sobre un match auto o sugerido. */
 function canAct(status: MatchStatus) {
@@ -200,9 +198,76 @@ function Actions({ match }: { match: MatchDetail }) {
   )
 }
 
+/** Rematch admite auto, sugerido y confirmado (no rechazado). */
+function canRematch(status: MatchStatus) {
+  return status !== 'rejected'
+}
+
+function Rematch({ match, onCancel }: { match: MatchDetail; onCancel: () => void }) {
+  const patch = usePatchMatch()
+  const setOpenMatchId = useReviewStore((s) => s.setOpenMatchId)
+  const [value, setValue] = useState<PickerValue>({ bank: match.bank, sales: match.sales })
+  const [error, setError] = useState<string | null>(null)
+  const problem = validateSelection(value.bank, value.sales, match)
+
+  const save = () => {
+    if (problem) return
+    setError(null)
+    patch.mutate(
+      {
+        id: match.id,
+        action: 'rematch',
+        version: match.version,
+        bankTxIds: value.bank.map((t) => t.id),
+        salesTxIds: value.sales.map((t) => t.id),
+      },
+      {
+        onSuccess: (m) => {
+          onCancel()
+          setOpenMatchId(m.id)
+        },
+        onError: (err) => setError(pickerErrorMessage(err)),
+      },
+    )
+  }
+
+  return (
+    <section className="grid gap-4" aria-label="Re-emparejar">
+      <h3 className="text-sm font-semibold">Re-emparejar</h3>
+      <p className="text-sm text-muted-foreground">
+        Cambia las transacciones de este emparejamiento. Se creará uno nuevo y el actual quedará reemplazado.
+      </p>
+      {error && (
+        <Alert variant="destructive" role="alert">
+          <AlertTitle>No se pudo re-emparejar</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      <TransactionPicker
+        reconciliationId={match.reconciliationId}
+        value={value}
+        onChange={setValue}
+        pinned={{ bank: match.bank, sales: match.sales }}
+        current={match}
+        layout="stacked"
+        disabled={patch.isPending}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={save} disabled={problem !== null || patch.isPending}>
+          {patch.isPending ? 'Guardando…' : 'Guardar re-emparejado'}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={patch.isPending}>
+          Cancelar
+        </Button>
+      </div>
+    </section>
+  )
+}
+
 function Body({ id, periodStatus }: { id: string; periodStatus?: PeriodStatus }) {
   const match = useMatch(id)
   const me = useMe()
+  const [rematching, setRematching] = useState(false)
 
   if (match.isPending) return <Skeleton className="h-64 w-full" aria-label="Cargando detalle" />
   if (match.isError)
@@ -219,6 +284,8 @@ function Body({ id, periodStatus }: { id: string; periodStatus?: PeriodStatus })
     )
 
   const m = match.data
+  if (rematching) return <Rematch key={`${m.id}`} match={m} onCancel={() => setRematching(false)} />
+  const editable = (!periodStatus || periodStatus === 'open') && canEdit(me.data?.role)
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -250,7 +317,11 @@ function Body({ id, periodStatus }: { id: string; periodStatus?: PeriodStatus })
       ) : (
         <p className="text-sm text-muted-foreground">Solo lectura: tu rol no permite confirmar ni rechazar.</p>
       )}
-      <p className="text-xs text-muted-foreground">Re-emparejar no está disponible todavía.</p>
+      {editable && canRematch(m.status) && (
+        <Button variant="outline" className="w-fit" onClick={() => setRematching(true)}>
+          Re-emparejar
+        </Button>
+      )}
     </div>
   )
 }

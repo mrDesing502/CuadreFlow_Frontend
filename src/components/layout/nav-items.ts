@@ -1,4 +1,4 @@
-import { BellIcon, CalendarIcon, GitCompareIcon, LayoutDashboardIcon, SettingsIcon, UploadIcon, type LucideIcon } from 'lucide-react'
+import { BellIcon, CalendarIcon, GitCompareIcon, ListChecksIcon, LayoutDashboardIcon, SettingsIcon, UploadIcon, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -11,6 +11,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/cargar', label: 'Cargar', icon: UploadIcon },
   { to: '/conciliaciones', label: 'Conciliaciones', icon: GitCompareIcon },
   { to: '/alertas', label: 'Alertas', icon: BellIcon },
+  { to: '/pendientes', label: 'Pendientes', icon: ListChecksIcon },
   { to: '/periodos', label: 'Períodos', icon: CalendarIcon },
   { to: '/ajustes', label: 'Ajustes', icon: SettingsIcon },
 ]

@@ -18,6 +18,8 @@ const detail = (over: { status?: string; imports?: unknown; reconciliation?: unk
     imports: over.imports ?? { bank: { done: 1 }, sales: { done: 2 } },
     reconciliation: over.reconciliation ?? null,
     alerts: {},
+    alertsBySeverity: {},
+    reconciledCents: {},
     matches: {},
   },
 })

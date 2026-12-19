@@ -22,6 +22,8 @@ const counters = (over: Partial<PeriodCounters> = {}): PeriodCounters => ({
   imports: {},
   reconciliation: null,
   alerts: {},
+  alertsBySeverity: {},
+  reconciledCents: {},
   matches: {},
   ...over,
 })
@@ -70,6 +72,8 @@ describe('DashboardPage', () => {
         reconciliation: rec(),
         matches: { auto: 6, confirmed: 2, suggested: 1, rejected: 1 },
         alerts: { duplicado: 2, venta_sin_cobro: 1 },
+        alertsBySeverity: { critical: 1, high: 2 },
+        reconciledCents: { GTQ: 123450, USD: 5000 },
       }),
     })
     renderPage()
@@ -79,7 +83,17 @@ describe('DashboardPage', () => {
     expect(stat('Duplicado')).toBe('2')
     expect(stat('Monto alterado')).toBe('0')
     expect(stat('Total de alertas')).toBe('3')
-    expect(screen.getAllByText('No disponible')).toHaveLength(2)
+    const money = screen.getByText('Monto conciliado').closest('div') as HTMLElement
+    expect(money.textContent).toMatch(/1.?234[.,]50/)
+    expect(money.textContent).toMatch(/50[.,]00/)
+    const sev = (name: string) => screen.getByRole('link', { name: new RegExp(`^${name}`) })
+    expect(sev('Crítica')).toHaveAttribute('href', '/alertas?severity=critical')
+    expect(sev('Crítica').textContent).toContain('1')
+    expect(sev('Alta')).toHaveAttribute('href', '/alertas?severity=high')
+    expect(sev('Alta').textContent).toContain('2')
+    expect(sev('Media')).toHaveAttribute('href', '/alertas?severity=medium')
+    expect(sev('Media').textContent).toContain('0')
+    expect(sev('Baja')).toHaveAttribute('href', '/alertas?severity=low')
     expect(screen.getByText('Lista')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Revisar conciliaciones' })).toHaveAttribute('href', '/conciliaciones')
   })
@@ -90,6 +104,7 @@ describe('DashboardPage', () => {
     await screen.findByText('Sin conciliación')
     expect(stat('% conciliado')).toBe('—')
     expect(stat('Automáticos')).toBe('0')
+    expect(stat('Monto conciliado')).toMatch(/^Q.?0[.,]00$/)
   })
 
   it('muestra conciliación desactualizada con su motivo e imports', async () => {

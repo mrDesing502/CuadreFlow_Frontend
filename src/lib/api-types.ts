@@ -390,6 +390,32 @@ export type AlertType =
 
 export type AlertSeverity = 'low' | 'medium' | 'high' | 'critical'
 
+/** Elemento de GET /reconciliations/:id/alerts (solo abiertas; orden: severidad desc). */
+export interface AlertListItem {
+  id: string
+  type: AlertType
+  severity: AlertSeverity
+  amountCents: number
+  currency: string
+  /** Días desde 1970-01-01 (UTC). */
+  day: number
+  reason: { code: string; message: string }
+  carried: boolean
+  matchId: string | null
+  transactions: PublicTransaction[]
+}
+
+export interface AlertListParams extends PageParams {
+  type?: AlertType
+  severity?: AlertSeverity
+}
+
+/** GET /reconciliations/:id/transactions: transacciones libres (en ningún match activo). */
+export interface FreeTransactionsParams extends PageParams {
+  source: ImportSource
+  q?: string
+}
+
 export interface PeriodCarry {
   importIds: string[]
   count: number
@@ -428,7 +454,11 @@ export interface PeriodCounters {
   } | null
   /** Alertas abiertas de la corrida activa. */
   alerts: Partial<Record<AlertType, number>>
+  /** Alertas abiertas por severidad (solo las que tienen al menos una). */
+  alertsBySeverity: Partial<Record<AlertSeverity, number>>
   matches: Partial<Record<MatchStatus, number>>
+  /** Centavos conciliados por moneda (`GTQ`, `USD`); `{}` si no hay. */
+  reconciledCents: Partial<Record<string, number>>
 }
 
 /** GET /periods/:id. */

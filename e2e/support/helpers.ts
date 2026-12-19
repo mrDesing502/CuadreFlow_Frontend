@@ -79,3 +79,22 @@ export async function createBusinessTemplate(request: APIRequestContext, name: s
   const res = await request.post('/api/v1/templates', { data: { name, source, fileType, headerRow, columns, parse, defaultCurrency } })
   expect(res.status(), await res.text()).toBe(201)
 }
+
+export interface PeriodCounts {
+  alerts: Record<string, number>
+  alertsBySeverity: Record<string, number>
+  reconciledCents: Record<string, number>
+}
+
+/** Contadores del período (mismo endpoint que usa el Tablero), leídos por API como owner. */
+export async function periodCounts(request: APIRequestContext, key: string): Promise<PeriodCounts> {
+  const list = await request.get('/api/v1/periods')
+  const items = (await list.json()).data.items as { id: string; key?: string; period?: string }[]
+  const found = items.find((p) => (p.key ?? p.period) === key)
+  expect(found, `período ${key} en la API`).toBeTruthy()
+  const res = await request.get(`/api/v1/periods/${found!.id}`)
+  const { counters } = (await res.json()).data
+  return { alerts: counters.alerts ?? {}, alertsBySeverity: counters.alertsBySeverity ?? {}, reconciledCents: counters.reconciledCents ?? {} }
+}
+
+export const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)

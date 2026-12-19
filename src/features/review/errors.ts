@@ -37,3 +37,17 @@ export function periodErrorMessage(err: unknown): string {
   if (own) return own
   return reviewErrorMessage(err)
 }
+
+const PICKER_MESSAGES: Record<string, string> = {
+  CONFLICT: 'Otro usuario cambió este emparejamiento; se recargó. Revisa los datos e inténtalo de nuevo.',
+  INVALID_STATE:
+    'Alguna transacción ya pertenece a otro emparejamiento activo, o el emparejamiento ya no admite cambios. Se actualizaron las listas; revisa tu selección.',
+  PERIOD_CLOSED: 'El período está cerrado: no se pueden crear ni cambiar emparejamientos.',
+  VALIDATION_ERROR: 'La combinación elegida no es válida: revisa la cantidad, el tipo de emparejamiento y la moneda.',
+}
+
+/** Errores de emparejar a mano y re-emparejar. */
+export function pickerErrorMessage(err: unknown): string {
+  const own = err instanceof ApiError ? PICKER_MESSAGES[err.code] : undefined
+  return own ?? reviewErrorMessage(err)
+}

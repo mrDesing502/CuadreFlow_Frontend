@@ -3,12 +3,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatCents } from './components/format'
 import type { AlertType, ImportSource, ImportStatus, MatchStatus, PeriodCounters } from '@/lib/api-types'
 import { usePeriod, usePeriods } from './api'
 import { RunReconciliationButton } from './components/RunReconciliationButton'
 import { PeriodSelector } from './components/PeriodSelector'
 import { reviewErrorMessage } from './errors'
-import { ALERT_LABELS, reconciledRatio } from './period-utils'
+import { ALERT_LABELS, SEVERITIES, SEVERITY_LABELS, reconciledRatio } from './period-utils'
 import { useReviewStore } from './store'
 
 const MATCH_LABELS: Record<MatchStatus, string> = {
@@ -33,16 +34,6 @@ function Stat({ label, value }: { label: string; value: string }) {
     <div className="rounded-lg border p-3">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
-    </div>
-  )
-}
-
-function Unavailable({ label }: { label: string }) {
-  return (
-    <div className="rounded-lg border border-dashed p-3">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-base font-medium">No disponible</dd>
-      <dd className="text-xs text-muted-foreground">El servidor aún no expone este dato.</dd>
     </div>
   )
 }
@@ -114,6 +105,7 @@ function PeriodSummary({ id }: { id: string }) {
   }
   const { counters } = q.data
   const ratio = reconciledRatio(counters.matches)
+  const currencies = Object.entries(counters.reconciledCents).sort(([a], [b]) => a.localeCompare(b))
   const alertTypes = Object.keys(ALERT_LABELS) as AlertType[]
   const totalAlerts = alertTypes.reduce((sum, t) => sum + (counters.alerts[t] ?? 0), 0)
   return (
@@ -133,8 +125,36 @@ function PeriodSummary({ id }: { id: string }) {
             % conciliado = (automáticos + confirmados) / total de emparejamientos (incluye sugeridos y rechazados).
           </p>
           <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Unavailable label="Monto conciliado" />
-            <Unavailable label="Severidad de alertas" />
+            <div className="rounded-lg border p-3">
+              <dt className="text-sm text-muted-foreground">Monto conciliado</dt>
+              {currencies.length === 0 ? (
+                <dd className="text-2xl font-semibold tabular-nums">{formatCents(0)}</dd>
+              ) : (
+                currencies.map(([cur, cents]) => (
+                  <dd key={cur} className="text-2xl font-semibold tabular-nums">
+                    {formatCents(cents ?? 0, cur)}
+                  </dd>
+                ))
+              )}
+            </div>
+            <div className="rounded-lg border p-3">
+              <dt className="text-sm text-muted-foreground">Severidad de alertas</dt>
+              <dd>
+                <ul className="mt-1 grid grid-cols-2 gap-2">
+                  {SEVERITIES.map((sev) => (
+                    <li key={sev}>
+                      <Link
+                        to={`/alertas?severity=${sev}`}
+                        className="flex items-center justify-between rounded-md border px-2 py-1 text-sm hover:bg-muted/50"
+                      >
+                        <span>{SEVERITY_LABELS[sev]}</span>
+                        <span className="font-semibold tabular-nums">{integer.format(counters.alertsBySeverity[sev] ?? 0)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
           </dl>
         </CardContent>
       </Card>
