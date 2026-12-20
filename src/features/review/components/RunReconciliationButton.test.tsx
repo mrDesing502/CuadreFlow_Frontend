@@ -98,6 +98,6 @@ describe('RunReconciliationButton', () => {
     server.use(http.post('*/api/v1/reconciliations', () => err(409, 'CONFLICT')))
     setup()
     await userEvent.click(await screen.findByRole('button', { name: 'Conciliar' }))
-    expect(await screen.findByText('Ya hay una conciliación en curso para este período.')).toBeInTheDocument()
+    expect(await screen.findByText('Ya hay una conciliación en curso para este mes.')).toBeInTheDocument()
   })
 })

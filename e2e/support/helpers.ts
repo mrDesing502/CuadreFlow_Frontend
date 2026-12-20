@@ -61,7 +61,7 @@ export function periodLabel(key: string) {
 
 /** Tras cerrar un período aparece el siguiente (más reciente): elige uno concreto en el selector. */
 export async function selectPeriod(page: Page, key: string) {
-  const select = page.getByLabel('Mes')
+  const select = page.getByLabel('Mes', { exact: true })
   const value = await select.locator('option', { hasText: periodLabel(key) }).getAttribute('value')
   expect(value, `período ${key} en el selector`).toBeTruthy()
   await select.selectOption(value!)

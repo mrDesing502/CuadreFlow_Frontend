@@ -1,7 +1,7 @@
 import { ApiError } from '@/lib/api'
 
 const MESSAGES: Record<string, string> = {
-  INVALID_STATE: 'La conciliación no tiene una corrida terminada; no se puede exportar todavía.',
+  INVALID_STATE: 'La conciliación aún no ha terminado; no se puede exportar todavía.',
   CONFLICT: 'La exportación todavía no está lista. Espera unos segundos e inténtalo de nuevo.',
   GONE: 'La exportación caducó o el archivo ya no está disponible. Genera una nueva.',
   NOT_FOUND: 'No se encontró la conciliación o la exportación.',

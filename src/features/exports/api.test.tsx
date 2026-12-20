@@ -52,14 +52,14 @@ describe('useCreateExport', () => {
     expect(out).toEqual({ exportId: 'e1', jobId: 'export-e1' })
   })
 
-  it('INVALID_STATE sin corrida terminada', async () => {
+  it('INVALID_STATE sin conciliación terminada', async () => {
     server.use(http.post('/api/v1/reconciliations/r1/exports', () => err(409, 'INVALID_STATE')))
     const { result } = renderHook(() => useCreateExport('r1'), { wrapper })
     await act(async () => {
       await result.current.mutateAsync({ format: 'xlsx' }).catch(() => undefined)
     })
     await waitFor(() => expect(result.current.isError).toBe(true))
-    expect(exportErrorMessage(result.current.error)).toMatch(/corrida terminada/)
+    expect(exportErrorMessage(result.current.error)).toMatch(/aún no ha terminado/)
   })
 })
 

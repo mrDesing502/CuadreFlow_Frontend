@@ -36,11 +36,12 @@ function ExportControl({ reconciliationId, format, enabled }: { reconciliationId
 
   return (
     <>
-      <Button variant="outline" onClick={start} disabled={!enabled || generating} className="flex-1 sm:flex-none">
+      <Button variant="secondary" onClick={start} disabled={!enabled || generating} className="flex-1 sm:flex-none">
         {generating ? `Generando ${label}…` : `Exportar ${label}`}
       </Button>
       {status.ready && result && (
         <Button
+          variant="secondary"
           onClick={() =>
             download.mutate({ exportId: result.exportId, fallbackName: `conciliacion-${result.exportId}.${format}` })
           }
@@ -66,13 +67,14 @@ function ExportControl({ reconciliationId, format, enabled }: { reconciliationId
 export function ExportButtons({ reconciliationId, runDone }: { reconciliationId: string; runDone: boolean }) {
   return (
     <div className="grid gap-2">
+      <h2 className="text-base font-semibold">Exportar</h2>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Exportar conciliación">
         {(['xlsx', 'pdf'] as const).map((f) => (
           <ExportControl key={f} reconciliationId={reconciliationId} format={f} enabled={runDone} />
         ))}
       </div>
       {!runDone && (
-        <p className="text-sm text-muted-foreground">Podrás exportar cuando la corrida activa termine.</p>
+        <p className="text-sm text-muted-foreground">Podrás exportar cuando termine la última conciliación.</p>
       )}
     </div>
   )

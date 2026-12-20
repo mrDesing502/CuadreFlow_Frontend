@@ -18,8 +18,8 @@ export function AlertFilters({ filters, onChange }: Props) {
     onChange(next)
   }
   return (
-    <form aria-label="Filtros de alertas" className="flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()}>
-      <div className="grid gap-1">
+    <form aria-label="Filtros de alertas" className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap" onSubmit={(e) => e.preventDefault()}>
+      <div className="grid min-w-0 gap-1">
         <Label htmlFor="a-type">Tipo</Label>
         <NativeSelect
           id="a-type"
@@ -34,7 +34,7 @@ export function AlertFilters({ filters, onChange }: Props) {
           ))}
         </NativeSelect>
       </div>
-      <div className="grid gap-1">
+      <div className="grid min-w-0 gap-1">
         <Label htmlFor="a-severity">Severidad</Label>
         <NativeSelect
           id="a-severity"
@@ -49,9 +49,11 @@ export function AlertFilters({ filters, onChange }: Props) {
           ))}
         </NativeSelect>
       </div>
-      <Button type="button" variant="ghost" size="sm" onClick={() => onChange({})}>
-        Limpiar
-      </Button>
+      {Object.keys(filters).length > 0 && (
+        <Button type="button" variant="ghost" className="col-span-2 sm:col-span-1" onClick={() => onChange({})}>
+          Limpiar
+        </Button>
+      )}
     </form>
   )
 }

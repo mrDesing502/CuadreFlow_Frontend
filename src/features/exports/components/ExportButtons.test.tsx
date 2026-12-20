@@ -74,14 +74,14 @@ describe('ExportButtons', () => {
     server.use(http.post('*/api/v1/reconciliations/r1/exports', () => err(409, 'INVALID_STATE')))
     setup()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Exportar Excel' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/corrida terminada/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/aún no ha terminado/)
     expect(screen.getByRole('button', { name: 'Exportar Excel' })).toBeEnabled()
   })
 
-  it('sin corrida done los botones están deshabilitados y explican por qué', () => {
+  it('sin conciliación terminada los botones están deshabilitados y explican por qué', () => {
     setup(false)
     expect(screen.getByRole('button', { name: 'Exportar Excel' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Exportar PDF' })).toBeDisabled()
-    expect(screen.getByText(/cuando la corrida activa termine/)).toBeInTheDocument()
+    expect(screen.getByText(/cuando termine la última conciliación/)).toBeInTheDocument()
   })
 })
