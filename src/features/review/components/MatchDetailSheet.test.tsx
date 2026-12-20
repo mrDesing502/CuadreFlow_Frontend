@@ -105,6 +105,17 @@ describe('MatchDetailSheet', () => {
     expect(screen.getByRole('button', { name: 'Cambiar movimientos' })).toBeInTheDocument()
   })
 
+  it('el medio de pago sale en español y «unknown» no se muestra', async () => {
+    mockMe('owner')
+    mockMatch(detail({
+      bank: [{ ...tx('b1', 'bank', 150000), channel: 'transfer' }],
+      sales: [{ ...tx('s1', 'sales', 150000), channel: 'unknown' }],
+    }))
+    setup()
+    expect(await screen.findByText(/Ref\. REF-b1 · Transferencia$/)).toBeInTheDocument()
+    expect(screen.getByText(/Ref\. REF-s1$/)).toBeInTheDocument()
+  })
+
   it('al rechazar explica la consecuencia antes de confirmar', async () => {
     mockMe('owner')
     mockMatch(detail())

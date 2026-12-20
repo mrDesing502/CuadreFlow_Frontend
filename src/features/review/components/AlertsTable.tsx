@@ -81,7 +81,7 @@ export function AlertsTable({ items, hasNextPage, isFetchingNextPage, onLoadMore
             <caption className="sr-only">Alertas abiertas</caption>
             <thead className="sticky top-0 z-10 bg-muted text-left text-xs font-medium text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2">Severidad</th>
+                <th scope="col" className="px-3 py-2">Gravedad</th>
                 <th scope="col" className="px-3 py-2">Tipo</th>
                 <th scope="col" className="px-3 py-2">Motivo</th>
                 <th scope="col" className="px-3 py-2">Fecha</th>

@@ -184,7 +184,7 @@ export function TemplatesCard() {
               const FileIcon = t.fileType === 'xlsx' ? FileSpreadsheet : FileText
               return (
                 <li key={t.id} className="grid gap-3 rounded-xl border p-3 sm:p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col items-start gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
                     <span className="min-w-0 break-words font-medium">{t.name}</span>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                       <span className="inline-flex items-center gap-1.5">

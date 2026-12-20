@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { TONE_BOX, TONE_ICON } from '@/components/tone-classes'
 import { useMe } from '@/features/auth/hooks'
 import { canEdit } from '@/features/auth/permissions'
+import { ApiError } from '@/lib/api'
 import type { ImportPreview, ImportSource, Template } from '@/lib/api-types'
 import { cn } from '@/lib/utils'
 import { useCreateImport, usePreviewImport, useTemplates } from './api'
@@ -147,6 +148,7 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
     onSource(otherSource)
   }
 
+  const duplicated = create.error instanceof ApiError && create.error.code === 'DUPLICATE_FILE'
   const reason = showMapping
     ? 'Termina de crear la plantilla o cancélala para poder importar.'
     : !step1Done
@@ -161,7 +163,9 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
               ? 'Elige una plantilla.'
               : issues.length > 0
                 ? 'La plantilla no encaja con el archivo. Elige otra o crea una nueva.'
-                : null
+                : duplicated
+                  ? 'Elige otro archivo para importar.'
+                  : null
   const canImport = reason === null && !create.isPending
 
   const submit = () => {
@@ -317,7 +321,7 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
                 role="region"
                 aria-label="Vista previa"
                 tabIndex={0}
-                className="max-h-72 overflow-auto rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="max-h-[28rem] overflow-auto rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <table className="w-full text-left text-sm">
                   <thead className="sticky top-0 bg-muted">
@@ -345,7 +349,8 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
               <p className="text-sm text-muted-foreground">
                 {data.sampleRows.length === 1
                   ? 'Mostramos la primera fila.'
-                  : `Mostramos las primeras ${Math.min(PREVIEW_ROWS, data.sampleRows.length)} filas.`}
+                  : `Mostramos las primeras ${Math.min(PREVIEW_ROWS, data.sampleRows.length)} filas.`}{' '}
+                Si no caben todas las columnas, desplaza la tabla hacia los lados.
               </p>
             </div>
 

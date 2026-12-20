@@ -53,9 +53,9 @@ export interface ColumnMappingFormProps {
 }
 
 const SIGN_LABELS: Record<(typeof SIGN_MODES)[number], string> = {
-  signed: 'Una columna: positivo entra, negativo sale',
-  debitCredit: 'Dos columnas: una para lo que sale y otra para lo que entra',
-  typeColumn: 'Una columna de monto y otra que dice si entra o sale',
+  signed: 'Una columna, con signo',
+  debitCredit: 'Dos columnas: salidas y entradas',
+  typeColumn: 'Una de monto y otra de tipo',
 }
 const SIGN_HINTS: Record<(typeof SIGN_MODES)[number], string> = {
   signed: 'Ejemplo: 150.00 es una entrada y -150.00 es una salida.',
@@ -371,7 +371,7 @@ export function ColumnMappingForm({
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-base font-semibold">Cómo vienen los datos</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 lg:grid-cols-2">
           <SelectField id={id('dateFormat')} label="Formato de fecha" error={errors.parse?.dateFormat?.message}
             hint="Cómo está escrita la fecha en tu archivo."
             reg={register('parse.dateFormat')} options={DATE_FORMATS.map((v) => [v, DATE_LABELS[v]])} />
@@ -398,7 +398,7 @@ export function ColumnMappingForm({
           <p className="max-w-[70ch] text-sm text-muted-foreground">
             Casi nunca hace falta cambiarlas. Revísalas si los montos o los acentos salen mal.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 lg:grid-cols-2">
             <SelectField id={id('decimalSep')} label="Separador de centavos" error={errors.parse?.decimalSep?.message}
               hint="El signo que separa los centavos. En 12.50 es el punto."
               reg={register('parse.decimalSep')} options={DECIMAL_SEPS.map((v) => [v, DECIMAL_LABELS[v] ?? v])} />
@@ -409,10 +409,10 @@ export function ColumnMappingForm({
               <>
                 <SelectField id={id('delimiter')} label="Cómo se separan las columnas" error={errors.parse?.delimiter?.message}
                   hint="Solo para archivos CSV. Déjalo en automático salvo que los datos salgan mezclados."
-                  reg={register('parse.delimiter')} empty="Detectar automáticamente (recomendado)" options={DELIMITERS.map((v) => [v, DELIMITER_LABELS[v] ?? v])} />
+                  reg={register('parse.delimiter')} empty="Automático (recomendado)" options={DELIMITERS.map((v) => [v, DELIMITER_LABELS[v] ?? v])} />
                 <SelectField id={id('encoding')} label="Codificación del texto" error={errors.parse?.encoding?.message}
                   hint="Si ves letras raras en los acentos, prueba la otra opción."
-                  reg={register('parse.encoding')} empty="Detectar automáticamente (recomendado)" options={ENCODINGS.map((v) => [v, ENCODING_LABELS[v] ?? v])} />
+                  reg={register('parse.encoding')} empty="Automático (recomendado)" options={ENCODINGS.map((v) => [v, ENCODING_LABELS[v] ?? v])} />
               </>
             )}
             {fileType === 'xlsx' && (

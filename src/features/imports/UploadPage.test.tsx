@@ -124,12 +124,14 @@ describe('UploadPage', () => {
     expect(screen.getByRole('button', { name: 'Crear plantilla' })).toBeInTheDocument()
   })
 
-  it('error DUPLICATE_FILE visible', async () => {
+  it('error DUPLICATE_FILE visible y no deja importar otra vez el mismo archivo', async () => {
     mock({ createError: true })
     const user = await pickFile()
     await waitFor(() => expect(screen.getByLabelText('Plantilla')).toHaveValue('t1'))
     await user.click(screen.getByRole('button', { name: 'Importar' }))
     expect(await screen.findByText('Este archivo ya se subió antes')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Importar' })).toBeDisabled()
+    expect(screen.getByText('Elige otro archivo para importar.')).toBeInTheDocument()
   })
 
   it('job failed muestra el motivo', async () => {

@@ -156,7 +156,7 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
     const described = [hint ? `${fid}-hint` : null, error ? `${fid}-error` : null].filter(Boolean).join(' ')
     return (
       <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1.5 pb-4">
-        <Label htmlFor={fid} className="leading-snug">
+        <Label htmlFor={fid} className="self-end leading-snug">
           {label}
         </Label>
         <Input
@@ -189,8 +189,8 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
   const checkbox = (name: Name, label: string, hint?: string) => {
     const fid = id(name)
     return (
-      <div className="flex min-w-0 flex-col justify-center gap-1 pb-4">
-        <label htmlFor={fid} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+      <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1.5 pb-4">
+        <label htmlFor={fid} className="row-start-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
           <input
             id={fid}
             type="checkbox"
@@ -201,7 +201,7 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
           {label}
         </label>
         {hint && (
-          <p id={`${fid}-hint`} className="text-sm text-muted-foreground">
+          <p id={`${fid}-hint`} className="row-start-3 text-sm text-muted-foreground">
             {hint}
           </p>
         )}
@@ -291,18 +291,20 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
                 id={`${uid}-proc-${i}`}
                 className="group rounded-xl border bg-card"
               >
-                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-                  <span className="font-semibold">{p.code}</span>
-                  <span className="min-w-0 text-sm tabular-nums text-muted-foreground">
-                    Acredita en {cur?.daysMax?.trim() || '—'} días como máximo · comisión general {pct(cur?.defaultFee.pct ?? '')}
-                    {cur?.vatEnabled ? ' + IVA' : ''}
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                  <span className="flex min-w-0 flex-1 flex-col items-start gap-x-3 gap-y-1 lg:flex-row lg:flex-wrap lg:items-center">
+                    <span className="font-semibold">{p.code}</span>
+                    <span className="min-w-0 text-sm tabular-nums text-muted-foreground">
+                      Acredita en {cur?.daysMax?.trim() || '—'} días como máximo · comisión general {pct(cur?.defaultFee.pct ?? '')}
+                      {cur?.vatEnabled ? ' + IVA' : ''}
+                    </span>
+                    {nErr > 0 && (
+                      <StatusBadge tone="danger" icon={CircleAlert}>
+                        {nErr === 1 ? '1 campo por corregir' : `${nErr} campos por corregir`}
+                      </StatusBadge>
+                    )}
                   </span>
-                  {nErr > 0 && (
-                    <StatusBadge tone="danger" icon={CircleAlert}>
-                      {nErr === 1 ? '1 campo por corregir' : `${nErr} campos por corregir`}
-                    </StatusBadge>
-                  )}
-                  <ChevronDown aria-hidden="true" className="ml-auto size-5 shrink-0 transition-transform group-open:rotate-180" />
+                  <ChevronDown aria-hidden="true" className="size-5 shrink-0 transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="grid min-w-0 gap-x-4 border-t p-4 sm:grid-cols-2 lg:grid-cols-3">
                   {field(

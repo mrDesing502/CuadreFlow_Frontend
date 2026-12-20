@@ -190,7 +190,7 @@ export function PendingPage() {
             y los de ventas que se corresponden y pulsa «Emparejar».
           </p>
           <details className="max-w-[70ch] rounded-lg border bg-card p-3 text-sm">
-            <summary className="cursor-pointer font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <summary className="min-h-11 cursor-pointer content-center font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
               ¿Cómo se empareja?
             </summary>
             <ul className="mt-2 grid list-disc gap-1 pl-5 text-muted-foreground">

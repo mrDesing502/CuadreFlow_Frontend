@@ -15,7 +15,7 @@ interface Props {
 /** Cifras por severidad que también filtran la lista (pulsar la activa quita el filtro). */
 export function AlertSeverityFilter({ counts, active, onToggle }: Props) {
   return (
-    <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Alertas por severidad">
+    <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Alertas por gravedad">
       {SEVERITIES.map((sev) => {
         const value = counts[sev] ?? 0
         const zero = value === 0
