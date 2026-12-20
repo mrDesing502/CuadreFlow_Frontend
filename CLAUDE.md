@@ -18,6 +18,7 @@ React Router 7, React Hook Form + Zod, Zustand, Vitest + Testing Library + MSW.
 - `src/app/routes.tsx`: rutas; `src/test/`: setup, servidor MSW, `renderApp`.
 
 ## Convenciones
+- Diseño: seguir `DESIGN.md` (colores, letra, componentes, textos) y actualizarlo en el mismo PR si algo cambia.
 - API: base `VITE_API_URL` (`/api/v1`). Respuestas `{data}` desenvueltas por el cliente.
   Errores `{error:{code,message,details,requestId}}` -> `ApiError`; ramificar por `code`.
 - Proxy de Vite `/api` -> `localhost:4000` SIN `changeOrigin`: cookie `__Host-` (secure, strict)
