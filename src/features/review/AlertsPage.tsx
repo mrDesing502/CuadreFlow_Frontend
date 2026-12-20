@@ -55,7 +55,7 @@ export function AlertsPage() {
   } else if (!periodId) {
     body = (
       <Empty title="Aún no hay un período seleccionado.">
-        Elige un período en el <Link to="/" className="underline">Tablero</Link> para ver sus alertas.
+        Elige un período en <Link to="/" className="underline">Inicio</Link> para ver sus alertas.
       </Empty>
     )
   } else if (period.isPending) {
@@ -89,7 +89,7 @@ export function AlertsPage() {
             {rec?.runInProgress
               ? 'Hay una corrida en curso; el detalle aparecerá cuando termine.'
               : 'Ejecuta la conciliación para ver el detalle de las alertas.'}{' '}
-            <Link to="/conciliaciones" className="underline">Ir a conciliaciones</Link>
+            <Link to="/conciliaciones" className="underline">Ir a Revisar cruces</Link>
           </Empty>
         ) : (
           <>

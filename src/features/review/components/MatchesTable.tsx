@@ -70,7 +70,7 @@ export function MatchesTable({ items, hasNextPage, isFetchingNextPage, onLoadMor
   return (
     <div className="grid gap-2">
       <div ref={scrollRef} className="max-h-[60vh] overflow-auto rounded-lg border" tabIndex={0} aria-label="Lista de conciliaciones">
-        <div role="table" aria-label="Conciliaciones" aria-rowcount={rows.length + 1} className="min-w-[860px]">
+        <div role="table" aria-label="Cruces" aria-rowcount={rows.length + 1} className="min-w-[860px]">
           <div role="rowgroup" className="sticky top-0 z-10 bg-muted">
             {table.getHeaderGroups().map((hg) => (
               <div key={hg.id} role="row" aria-rowindex={1} className={`${GRID} text-left text-xs font-medium text-muted-foreground`}>

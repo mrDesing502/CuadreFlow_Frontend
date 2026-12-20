@@ -86,7 +86,7 @@ export interface PeriodCounts {
   reconciledCents: Record<string, number>
 }
 
-/** Contadores del período (mismo endpoint que usa el Tablero), leídos por API como owner. */
+/** Contadores del período (mismo endpoint que usa Inicio), leídos por API como owner. */
 export async function periodCounts(request: APIRequestContext, key: string): Promise<PeriodCounts> {
   const list = await request.get('/api/v1/periods')
   const items = (await list.json()).data.items as { id: string; key?: string; period?: string }[]

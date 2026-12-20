@@ -82,12 +82,12 @@ beforeEach(() => {
 afterEach(() => sessionStorage.clear())
 
 describe('ReconciliationsPage', () => {
-  it('sin período seleccionado enlaza al Tablero', () => {
+  it('sin período seleccionado enlaza a Inicio', () => {
     useReviewStore.setState({ selectedPeriodId: null })
     mockPeriods([])
     setup()
-    expect(screen.getByRole('heading', { name: 'Conciliaciones' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Tablero' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('heading', { name: 'Revisar cruces' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')
   })
 
   it('sin conciliación muestra estado vacío', async () => {

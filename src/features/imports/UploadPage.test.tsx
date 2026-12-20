@@ -71,7 +71,7 @@ describe('UploadPage', () => {
     expect(screen.getByText('Fecha inválida')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cargar otro archivo' }))
     expect(await screen.findByLabelText(/Archivo/)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Cargar' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Subir archivos' })).toHaveFocus()
   })
 
   it('sin plantilla aparece Crear plantilla', async () => {

@@ -65,7 +65,7 @@ test('owner: tablero, alertas, pendientes, emparejar y re-emparejar', async ({ p
     const totalBefore = sum(before.alerts)
     expect(totalBefore, 'el demo genera alertas').toBeGreaterThan(0)
 
-    // Tablero: monto conciliado y severidades reales (sin «No disponible»).
+    // Inicio: monto conciliado y severidades reales (sin «No disponible»).
     await page.goto('/')
     await selectPeriod(page, PERIOD)
     const dash = page.getByRole('main')
@@ -104,7 +104,7 @@ test('owner: tablero, alertas, pendientes, emparejar y re-emparejar', async ({ p
     if (typeCount <= 50) await expect(rows).toHaveCount(typeCount)
     for (const cell of await rows.locator('td:nth-child(2)').allTextContents()) expect(cell).toContain(label)
 
-    // Pendientes: buscar, elegir uno de ventas y uno de banco, emparejar.
+    // Sin pareja: buscar, elegir uno de ventas y uno de banco, emparejar.
     await page.goto('/pendientes')
     await selectPeriod(page, PERIOD)
     const bankList = page.getByRole('list', { name: 'Disponibles de banco' })

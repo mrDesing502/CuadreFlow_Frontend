@@ -6,6 +6,7 @@ import { PASSES, PASS_LABELS, STATUS_LABELS, score } from './match-filters'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const scoreForm = z
   .object({ min: z.string(), max: z.string() })
@@ -29,9 +30,6 @@ const scoreForm = z
     }
     return out
   })
-
-const selectClass =
-  'h-8 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
 interface Props {
   filters: Filters
@@ -71,9 +69,8 @@ export function MatchFilters({ filters, onChange }: Props) {
     <form onSubmit={applyScore} aria-label="Filtros de conciliaciones" className="flex flex-wrap items-end gap-3">
       <div className="grid gap-1">
         <Label htmlFor="f-status">Estado</Label>
-        <select
+        <NativeSelect
           id="f-status"
-          className={selectClass}
           value={filters.status ?? ''}
           onChange={(e) => patch({ status: (e.target.value || undefined) as MatchStatus | undefined })}
         >
@@ -83,13 +80,12 @@ export function MatchFilters({ filters, onChange }: Props) {
               {STATUS_LABELS[s]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="grid gap-1">
         <Label htmlFor="f-pass">Pase</Label>
-        <select
+        <NativeSelect
           id="f-pass"
-          className={selectClass}
           value={filters.pass ?? ''}
           onChange={(e) => patch({ pass: (e.target.value || undefined) as MatchPass | undefined })}
         >
@@ -99,7 +95,7 @@ export function MatchFilters({ filters, onChange }: Props) {
               {PASS_LABELS[p]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="grid gap-1">
         <Label htmlFor="f-min">Score mínimo</Label>
@@ -111,16 +107,15 @@ export function MatchFilters({ filters, onChange }: Props) {
       </div>
       <div className="grid gap-1">
         <Label htmlFor="f-sort">Orden</Label>
-        <select
+        <NativeSelect
           id="f-sort"
-          className={selectClass}
           value={filters.sort ?? ''}
           onChange={(e) => patch({ sort: (e.target.value || undefined) as Filters['sort'] })}
         >
           <option value="">Predeterminado</option>
           <option value="score">Score ascendente</option>
           <option value="-score">Score descendente</option>
-        </select>
+        </NativeSelect>
       </div>
       <Button type="submit" variant="secondary" size="sm">
         Aplicar score

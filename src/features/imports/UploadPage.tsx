@@ -8,9 +8,7 @@ import { useCreateImport, usePreviewImport, useTemplates } from './api'
 import { ColumnMappingForm } from './components/ColumnMappingForm'
 import { JobStatus } from './components/JobStatus'
 import { importErrorMessage } from './errors'
-
-const selectClass =
-  'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 py-1 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:bg-input/30'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const SOURCE_LABEL: Record<ImportSource, string> = { bank: 'Banco', sales: 'Ventas' }
 
@@ -114,7 +112,7 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
   if (started) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-semibold outline-none">Cargar</h1>
+        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-semibold outline-none">Subir archivos</h1>
         <JobStatus jobId={started.jobId} importId={started.importId} onReset={onReset} />
       </div>
     )
@@ -122,14 +120,13 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
 
   return (
     <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5">
-      <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-semibold outline-none">Cargar</h1>
+      <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-semibold outline-none">Subir archivos</h1>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-source`}>Fuente</Label>
-          <select
+          <NativeSelect
             id={`${uid}-source`}
-            className={selectClass}
             value={source}
             onChange={(e) => {
               setSource(e.target.value as ImportSource)
@@ -141,7 +138,7 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
                 {SOURCE_LABEL[s]}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-period`}>Período</Label>
@@ -204,14 +201,14 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
 
             <section className="flex flex-col gap-2">
               <Label htmlFor={`${uid}-tpl`}>Plantilla</Label>
-              <select ref={tplRef} id={`${uid}-tpl`} className={selectClass} value={templateId} onChange={onTemplate}>
+              <NativeSelect ref={tplRef} id={`${uid}-tpl`} value={templateId} onChange={onTemplate}>
                 <option value="">Selecciona una plantilla…</option>
                 {options.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               {options.length === 0 && !templates.isPending && (
                 <p className="text-sm text-muted-foreground">No hay plantillas para esta fuente y tipo de archivo.</p>
               )}

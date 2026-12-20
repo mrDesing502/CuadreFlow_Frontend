@@ -16,6 +16,7 @@ import { useClosePeriod, useReopenPeriod } from '@/features/review/period-action
 import { PERIOD_STATUS_LABELS, sortPeriods } from '@/features/review/period-utils'
 import { useJob } from '@/features/imports/api'
 import type { Period, PeriodStatus } from '@/lib/api-types'
+import { Textarea } from '@/components/ui/textarea'
 
 const REASON_MIN = 10
 const REASON_MAX = 500
@@ -113,12 +114,11 @@ function ReopenFormPanel({ period, onDone, onCancel }: { period: Period; onDone:
     >
       <div className="grid gap-1.5">
         <Label htmlFor={id}>Motivo de la reapertura de {period.key}</Label>
-        <textarea
+        <Textarea
           id={id}
           rows={3}
           aria-invalid={Boolean(errors.reason)}
           aria-describedby={errors.reason ? `${id}-err` : undefined}
-          className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           {...register('reason')}
         />
         {errors.reason && (
@@ -258,7 +258,7 @@ export function PeriodsPage() {
 
   return (
     <section className="grid gap-4">
-      <h1 className="text-2xl font-semibold">Períodos</h1>
+      <h1 className="text-2xl font-semibold">Meses</h1>
       {!editable && me.data && (
         <p className="text-sm text-muted-foreground">Solo el propietario puede cerrar o reabrir períodos.</p>
       )}

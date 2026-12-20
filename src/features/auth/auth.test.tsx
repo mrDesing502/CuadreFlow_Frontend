@@ -98,4 +98,17 @@ describe('auth', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
   })
+
+  it('el shell ofrece enlace para saltar al contenido y cerrar sesión con nombre accesible', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () => HttpResponse.json({ data: user })),
+      http.get('*/api/v1/periods', () => HttpResponse.json({ data: { items: [], nextCursor: null } })),
+    )
+    renderApp('/')
+    const skip = await screen.findByRole('link', { name: 'Saltar al contenido' })
+    expect(skip).toHaveAttribute('href', '#contenido')
+    expect(document.getElementById('contenido')).toHaveAttribute('tabindex', '-1')
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Inicio' })[0]).toHaveAttribute('aria-current', 'page')
+  })
 })

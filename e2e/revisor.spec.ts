@@ -36,7 +36,7 @@ test.describe('rol reviewer: solo lectura', () => {
     expect(errors).toEqual([])
   })
 
-  test('Períodos sin cerrar ni reabrir', async ({ page }) => {
+  test('Meses sin cerrar ni reabrir', async ({ page }) => {
     await page.goto('/periodos')
     await expect(page.getByRole('heading', { name: PERIOD })).toBeVisible()
     await expect(page.getByText('Solo el propietario puede cerrar o reabrir períodos.')).toBeVisible()

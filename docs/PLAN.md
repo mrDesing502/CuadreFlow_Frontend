@@ -61,6 +61,17 @@ Requiere backend nuevo: F9.1 y F9.2 se hacen en `../CuadreFlow_Backend` (rama y 
 - [x] F10.4 Auditoría de seguridad antes de vender (`security-auditor`): subida de archivos, CSV injection en exports, inyección NoSQL; corregir lo crítico y alto
 - [ ] F10.5 PR de `dev` a `main`, publicación y prueba del recorrido completo en producción (publicar solo con el visto bueno del usuario)
 
+## R: Rediseño de la interfaz
+Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguiente. No cambian backend, datos, permisos, rutas ni funciones; sin librerías nuevas. Los textos que cambien se actualizan también en las pruebas.
+- [x] R1.1 `DESIGN.md` con colores, letra, espacios, componentes, textos y reglas de uso
+- [x] R1.2 Base: tokens en `src/index.css`, botones, etiqueta de estado, tarjetas y campos
+- [x] R2 Menú con color y logotipo simple, cabecera y acceso
+- [ ] R3 Inicio: barra de avance, «Tu siguiente paso» y cifras con color; desglose debajo
+- [ ] R4 Subir archivos: tres pasos, zona para arrastrar y errores con solución
+- [ ] R5 Revisar cruces, Alertas y Sin pareja: estados con color e icono; tarjetas en móvil
+- [ ] R6 Meses y Ajustes: mismo estilo y ayuda breve en cada opción difícil
+- [ ] R7 Revisión final: 390, 834 y 1512 px, teclado, contraste y todas las pruebas
+
 ## Notas / decisiones
 - Sin SSE en v1: se usa polling.
 - 2026-12-18: repo git propio solo local (GitHub cuando se pida); login agregado a F0 porque el backend es deny-by-default. Backend en `http://localhost:4000/api/v1`, CORS para `http://localhost:5173`.
@@ -96,3 +107,7 @@ Requiere backend nuevo: F9.1 y F9.2 se hacen en `../CuadreFlow_Backend` (rama y 
 - 2026-12-19: F10.3 hecha. Aquí: `Dockerfile` (Caddy con la SPA), `deploy/Caddyfile` (HTTPS, CSP, proxy `/api`, tope 25 MB). Backend: `Dockerfile`, `deploy/docker-compose.prod.yml`, copias/restauración y `deploy/README.md`. Probado el stack completo en local con `SITE_ADDRESS=localhost`. Sin probar hasta tener VPS: Let's Encrypt, cron y memoria en 4 GB. Si algún día hay otro proxy delante (Cloudflare), configurar `trusted_proxies` en Caddy.
 - 2026-12-19: F10.4 hecha: 0 críticas, 0 altas, 3 medias y 5 bajas, todas corregidas (detalle en el PLAN del backend). Aquí: cerrar sesión avisa si falla en vez de mostrar el login, el sondeo de jobs pasa a 5 s tras el primer minuto, y mensaje de archivo demasiado grande. Siguiente: F10.5 (commits y PR a `dev` en ambos repos, primero el backend; luego `dev` a `main` y publicar con VPS, dominio y visto bueno del usuario).
 - 2026-12-19: F10.5 en curso. Verificado antes de subir: 192 tests del frontend, 278 del backend y 14 E2E. Ramas `feat/f10-publicacion` con PR a `dev` en ambos repos. Orden: fusionar backend, luego frontend; después `dev` a `main` en ambos y publicar. Faltan VPS, dominio y visto bueno del usuario.
+- 2026-12-19: F10.5 a medias. Frontend: PR #9 (`dev` a `main`) fusionado y release `v0.1.0`; `package.json` sigue en `0.0.0`, subirlo a `0.1.0` en el próximo PR. Backend: PR #12 fusionado en `dev`; falta comprobar o abrir su PR de `dev` a `main`. Publicación en pausa por decisión del usuario (sin presupuesto): no retomarla hasta que lo pida.
+- 2026-12-19: rediseño aprobado por el usuario; las reglas están en `DESIGN.md`. El plan se aprobó sin comentarios, así que se aplican las opciones recomendadas: marca azul, nombres nuevos del menú y sin modo oscuro. Rama `feat/r1-diseno-base`. Siguiente: R1.2.
+- 2026-12-19: R1.2 hecha. Tokens hex y estados en `src/index.css` (solo claro; se conserva `@custom-variant dark`), botones/campos de 44 px, foco con anillo sólido de 2 px, `NativeSelect`/`Textarea`/`StatusBadge` (+ `status.ts`) nuevos y `field-styles.ts` compartido. Quedan los `Badge` de las pantallas (R5/R6) y el menú (R2). Tamaños de botón sin uso eliminados (`xs`, `lg`, `icon-xs`, `icon-lg`); `icon-sm` se mantiene (lo usa `sheet.tsx`) a 44 px.
+- 2026-12-19: R2 hecha en la rama `feat/r2-menu-acceso` (sale de `feat/r1-diseno-base`; fusionar antes el PR #11). `Logo.tsx` y favicon propios, menú oscuro fijo, panel móvil con nombre y rol, enlace «Saltar al contenido» y acceso con frase explicativa. Nombres nuevos en menú, títulos, enlaces y README; versión `0.1.0`. Pendiente para R3: el botón «Revisar conciliaciones» de Inicio. Las palabras «período» y «conciliación» en el cuerpo de las pantallas se revisan en R3 a R6. Siguiente: R3.
