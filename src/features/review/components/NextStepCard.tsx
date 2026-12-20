@@ -6,7 +6,7 @@ import type { PeriodDetail } from '@/lib/api-types'
 import { cn } from 'cn'
 import type { NextStep } from '../next-step'
 import { RunReconciliationButton } from './RunReconciliationButton'
-import { TONE_BOX, TONE_ICON } from './tone-classes'
+import { TONE_BOX, TONE_ICON } from '@/components/tone-classes'
 
 const TONE_ICONS: Record<StatusTone, LucideIcon> = {
   success: CircleCheck,

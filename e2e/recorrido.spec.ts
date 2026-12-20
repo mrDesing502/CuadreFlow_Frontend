@@ -5,8 +5,8 @@ import { apiAs, creds, login, PERIOD, periodLabel, periodCounts, selectPeriod, s
 
 async function uploadFile(page: Page, source: 'Banco' | 'Ventas', file: string, template: RegExp) {
   await page.goto('/cargar')
-  await page.getByLabel('Fuente').selectOption({ label: source })
-  await page.getByLabel('Período').fill(PERIOD)
+  await page.getByRole('radio', { name: source, exact: true }).check()
+  await page.getByLabel('Mes', { exact: true }).fill(PERIOD)
   await page.getByLabel('Archivo (.csv o .xlsx)').setInputFiles(path.join(creds('owner').demoDir, file))
   const tpl = page.getByLabel('Plantilla')
   await expect(tpl).toBeVisible()
@@ -15,6 +15,14 @@ async function uploadFile(page: Page, source: 'Banco' | 'Ventas', file: string, 
   await tpl.selectOption({ label: label ?? '' })
   await page.getByRole('button', { name: 'Importar' }).click()
   await expect(page.getByText('Estado:')).toContainText('Completado', { timeout: 60_000 })
+  await expect(page.getByRole('link', { name: 'Ver tu siguiente paso' })).toBeVisible()
+  const size = page.viewportSize()
+  for (const width of [390, 834, 1512]) {
+    await page.setViewportSize({ width, height: 900 })
+    await noHorizontalOverflow(page)
+    await page.screenshot({ path: `${SHOTS}/r4-resultado-${source}-${width}.png`, fullPage: true })
+  }
+  if (size) await page.setViewportSize(size)
 }
 
 const SHOTS = process.env.E2E_SHOTS ?? 'test-results/visual'
@@ -208,6 +216,43 @@ for (const vp of [
     await dialog.evaluate((el) => el.scrollTo(0, el.scrollHeight))
     await page.screenshot({ path: `${SHOTS}/f9-panel-picker-fin-${vp.name}.png` })
     expect(errors).toEqual([])
+  })
+}
+
+for (const vp of [
+  { name: 'movil', width: 390, height: 844 },
+  { name: 'tableta', width: 834, height: 1112 },
+  { name: 'escritorio', width: 1512, height: 900 },
+]) {
+  test(`visual R4 a ${vp.width}px: los tres pasos y el resultado de /cargar sin desborde`, async ({ page }) => {
+    const errors = trackConsole(page)
+    const shot = async (step: string) => {
+      await noHorizontalOverflow(page)
+      await page.screenshot({ path: `${SHOTS}/r4-${step}-${vp.name}.png`, fullPage: true })
+    }
+    await page.setViewportSize({ width: vp.width, height: vp.height })
+    await login(page, 'owner')
+    await page.goto('/cargar')
+    await expect(page.getByRole('button', { name: 'Elegir archivo' })).toBeDisabled()
+    await shot('paso1')
+    await page.getByRole('radio', { name: 'Banco', exact: true }).check()
+    await page.getByLabel('Mes', { exact: true }).fill(PERIOD)
+    await page.getByLabel('Archivo (.csv o .xlsx)').setInputFiles({ name: 'estado.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') })
+    await expect(page.getByText('Este tipo de archivo no sirve')).toBeVisible()
+    await shot('paso2-error')
+    await page.getByLabel('Archivo (.csv o .xlsx)').setInputFiles(path.join(creds('owner').demoDir, 'banco.csv'))
+    await expect(page.getByRole('region', { name: 'Vista previa' })).toBeVisible()
+    await expect(page.getByText('Este tipo de archivo no sirve')).toHaveCount(0)
+    const tpl = page.getByLabel('Plantilla')
+    const label = await tpl.locator('option').filter({ hasText: /Banco gen/i }).first().textContent()
+    await tpl.selectOption({ label: label ?? '' })
+    await expect(page.getByRole('button', { name: 'Importar' })).toBeEnabled()
+    await shot('paso3')
+    expect(errors).toEqual([])
+    // El archivo ya se subió en el recorrido: el servidor lo rechaza sin cambiar datos.
+    await page.getByRole('button', { name: 'Importar' }).click()
+    await expect(page.getByText('Este archivo ya se subió antes')).toBeVisible()
+    await shot('duplicado')
   })
 }
 
