@@ -10,12 +10,12 @@ function disabledReason(
   period: NonNullable<ReturnType<typeof usePeriod>['data']>,
   busy: boolean,
 ): string | null {
-  if (period.status !== 'open') return 'El período no está abierto.'
+  if (period.status !== 'open') return 'El mes no está abierto.'
   const bank = period.counters.imports.bank?.done ?? 0
   const sales = period.counters.imports.sales?.done ?? 0
-  if (bank === 0 && sales === 0) return 'Faltan importaciones de banco y de ventas procesadas.'
-  if (bank === 0) return 'Falta una importación de banco procesada.'
-  if (sales === 0) return 'Falta una importación de ventas procesada.'
+  if (bank === 0 && sales === 0) return 'Faltan los archivos de banco y de ventas.'
+  if (bank === 0) return 'Falta el archivo de banco.'
+  if (sales === 0) return 'Falta el archivo de ventas.'
   if (busy) return 'Hay una conciliación en curso.'
   return null
 }

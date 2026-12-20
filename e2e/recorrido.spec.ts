@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { statSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { apiAs, creds, login, PERIOD, periodCounts, selectPeriod, sum, trackConsole } from './support/helpers'
+import { apiAs, creds, login, PERIOD, periodLabel, periodCounts, selectPeriod, sum, trackConsole } from './support/helpers'
 
 async function uploadFile(page: Page, source: 'Banco' | 'Ventas', file: string, template: RegExp) {
   await page.goto('/cargar')
@@ -38,7 +38,7 @@ test('owner: cargar, conciliar y confirmar un match', async ({ page }) => {
   await uploadFile(page, 'Ventas', 'ventas.xlsx', /Ventas gen/i)
 
   await page.goto('/conciliaciones')
-  await expect(page.getByLabel('Período')).toContainText(PERIOD)
+  await expect(page.getByLabel('Mes')).toContainText(periodLabel(PERIOD))
   await page.getByRole('button', { name: /^(Volver a )?[Cc]onciliar$/ }).click()
   await expect(page.getByText('Conciliación terminada.').first()).toBeVisible({ timeout: 60_000 })
 
@@ -179,6 +179,7 @@ test('reviewer: /pendientes es solo lectura', async ({ page }) => {
 
 for (const vp of [
   { name: 'movil', width: 390, height: 844 },
+  { name: 'tableta', width: 834, height: 1112 },
   { name: 'escritorio', width: 1512, height: 900 },
 ]) {
   test(`visual F9 a ${vp.width}px: sin desborde en /, /alertas, /pendientes y panel con picker`, async ({ page }) => {

@@ -39,3 +39,14 @@ export const SEVERITY_LABELS: Record<AlertSeverity, string> = {
   medium: 'Media',
   low: 'Baja',
 }
+
+/** '2026-11' -> 'Noviembre de 2026'; una clave inválida se devuelve tal cual. */
+export function formatPeriodKey(key: string): string {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(key)
+  if (!m) return key
+  const text = new Intl.DateTimeFormat('es-GT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)),
+  )
+  const [month, year] = text.split(' de ')
+  return month && year ? `${month.charAt(0).toUpperCase()}${month.slice(1)} de ${year}` : key
+}

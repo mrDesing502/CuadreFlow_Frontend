@@ -8,6 +8,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { isWorking } from './next-step'
 import type {
   AlertListItem,
   AlertListParams,
@@ -63,11 +64,12 @@ export function usePeriods(params: PeriodListParams = {}) {
   })
 }
 
-export function usePeriod(id: string | null | undefined) {
+export function usePeriod(id: string | null | undefined, { poll }: { poll?: boolean } = {}) {
   return useQuery({
     queryKey: reviewKeys.period(id ?? ''),
     queryFn: () => api.get<PeriodDetail>(`/periods/${id}`),
     enabled: Boolean(id),
+    refetchInterval: poll ? (query) => (query.state.data && isWorking(query.state.data) ? 5000 : false) : false,
   })
 }
 
