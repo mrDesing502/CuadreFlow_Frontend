@@ -3,7 +3,7 @@
 Fuente de verdad del diseño de la interfaz. Si el código y este documento no coinciden, se corrige uno de
 los dos en el mismo PR. Todo cambio de color, letra o componente se anota en el [registro](#registro-de-decisiones).
 
-**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado), menú, cabecera y acceso (R2), Inicio (R3), Subir archivos (R4) Revisar cruces, Alertas, Sin pareja y detalle del cruce (R5), y Meses y Ajustes (R6); falta R7. Las fases están en `docs/PLAN.md`.
+**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado), menú, cabecera y acceso (R2), Inicio (R3), Subir archivos (R4), Revisar cruces, Alertas, Sin pareja y detalle del cruce (R5), y Meses y Ajustes (R6); revisión final R7. Las fases están en `docs/PLAN.md`.
 
 ## 1. Para quién y principios
 
@@ -59,7 +59,7 @@ Cada estado tiene fondo, texto y un tono sólido para barras e iconos.
 |---|---|---|---|---|---|
 | Correcto | `success` | `#DCFCE7` | `#166534` | `#15803D` | Cuadrado, terminado |
 | Por revisar | `warning` | `#FEF3C7` | `#92400E` | `#B45309` | Espera una decisión |
-| Atención | `attention` | `#FFEDD5` | `#9A3412` | `#C2410C` | Alerta de severidad alta |
+| Atención | `attention` | `#FFEDD5` | `#9A3412` | `#C2410C` | Alerta de gravedad alta |
 | Problema | `danger` | `#FEE2E2` | `#991B1B` | `#B91C1C` | Error o alerta crítica |
 | Información | `info` | `#DBEAFE` | `#1E40AF` | `#1D4ED8` | En curso, aviso neutro |
 | Neutro | `neutral` | `#E8EDF5` | `#334155` | `#475569` | Sin urgencia, cerrado |
@@ -75,10 +75,10 @@ Iconos de `lucide-react`.
 | Emparejamiento | `auto`, `confirmed` | Correcto | `CircleCheck` |
 | Emparejamiento | `suggested` | Por revisar | `CircleHelp` |
 | Emparejamiento | `rejected` | Neutro | `CircleX` |
-| Severidad | `critical` | Problema | `OctagonAlert` |
-| Severidad | `high` | Atención | `TriangleAlert` |
-| Severidad | `medium` | Por revisar | `CircleAlert` |
-| Severidad | `low` | Neutro | `Info` |
+| Gravedad | `critical` | Problema | `OctagonAlert` |
+| Gravedad | `high` | Atención | `TriangleAlert` |
+| Gravedad | `medium` | Por revisar | `CircleAlert` |
+| Gravedad | `low` | Neutro | `Info` |
 | Importación | `queued` | Neutro | `Clock` |
 | Importación | `processing` | Información | `LoaderCircle` |
 | Importación | `done` | Correcto | `CircleCheck` |
@@ -170,7 +170,7 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 - **Aviso de situación (`StatusNote`):** recuadro con el color, icono y título del estado (mes cerrado, solo lectura, faltan cruces).
 - **Tablas como tarjetas:** por debajo de 1024 px (`useTableAsCards`) las tablas de cruces y alertas pasan a tarjetas. La de
   cruces oculta Días y Referencia banco bajo 1280 px.
-- **Filtro por cifra:** las cifras de severidad son botones con `aria-pressed`; pulsar una filtra y pulsarla otra vez quita el filtro.
+- **Filtro por cifra:** las cifras de gravedad son botones con `aria-pressed`; pulsar una filtra y pulsarla otra vez quita el filtro.
 - **Resumen fijo abajo:** en Sin pareja y en el selector del panel, barra pegada abajo con el mensaje, totales y acción; el
   contenedor lleva `scroll-padding` para que no tape el elemento enfocado. En el detalle del cruce, las acciones también quedan fijas.
 - **Menú y cabecera:** menú fijo desde 768 px; por debajo, panel lateral con nombre y rol al pie. El primer
@@ -184,7 +184,7 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 | Inicio | Barra de avance del mes y monto conciliado | Aviso «Tu siguiente paso» con un botón |
 | Subir archivos | Paso actual de tres: qué archivo es, súbelo, revisa e importa | Arrastrar o elegir el archivo |
 | Revisar cruces | Cuántos faltan por revisar | Abrir, confirmar o rechazar |
-| Alertas | Cuántas hay por severidad | Abrir la más grave |
+| Alertas | Cuántas hay por gravedad | Abrir la más grave |
 | Sin pareja | Cuántos movimientos quedan sueltos | Emparejar a mano |
 | Meses | Estado de cada mes | Cerrar o exportar |
 | Ajustes | Valores actuales | Cambiar, con ayuda en cada opción difícil |
@@ -261,3 +261,7 @@ Español claro, de tú, en frases cortas.
 | 2026-12-19 | Los números se cuentan desde 1 en pantalla y desde 0 en la API | Nadie dice «columna 0»; la conversión queda en un solo lugar |
 | 2026-12-19 | «Textos equivalentes» y «equivalencia» en lugar de «alias» | «Alias» es jerga; el ejemplo con banco y ventas lo explica solo |
 | 2026-12-19 | Las comisiones de cada procesador van plegadas, con resumen y errores a la vista | Eran una pared de campos; el resumen basta casi siempre y el error abre el panel |
+| 2026-12-20 | Los `<summary>` de los desplegables también miden 44 px de alto | Eran de 24 px; la revisión final (R7) mide el área táctil de todo lo pulsable con `e2e/support/a11y.ts` |
+| 2026-12-20 | Tras «Este archivo ya se subió antes», Importar se desactiva hasta elegir otro archivo | El aviso decía que no hacía falta subirlo y el botón invitaba a hacerlo |
+| 2026-12-20 | Textos cortos en las listas del formulario de columnas, en una columna bajo 1024 px | En móvil y tableta se cortaban; el detalle está en la ayuda |
+| 2026-12-20 | El medio de pago se muestra en español (Efectivo, Tarjeta, Transferencia, Cheque) | La API lo da en inglés |

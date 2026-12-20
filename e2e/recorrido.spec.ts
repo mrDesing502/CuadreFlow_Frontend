@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { statSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { expectAccesible } from './support/a11y'
 import { apiAs, creds, login, PERIOD, periodLabel, periodCounts, selectPeriod, sum, trackConsole } from './support/helpers'
 
 async function uploadFile(page: Page, source: 'Banco' | 'Ventas', file: string, template: RegExp) {
@@ -21,6 +22,7 @@ async function uploadFile(page: Page, source: 'Banco' | 'Ventas', file: string, 
     await page.setViewportSize({ width, height: 900 })
     await noHorizontalOverflow(page)
     await page.screenshot({ path: `${SHOTS}/r4-resultado-${source}-${width}.png`, fullPage: true })
+    await expectAccesible(page, `/cargar resultado ${source} a ${width} px`, { sinFoco: true })
   }
   if (size) await page.setViewportSize(size)
 }
@@ -94,7 +96,7 @@ test('owner: tablero, alertas, pendientes, emparejar y re-emparejar', async ({ p
     await expect(page).toHaveURL(new RegExp(`/alertas\\?.*severity=${sev}`))
     const table = page.getByRole('table', { name: 'Alertas abiertas' })
     await expect(table).toBeVisible()
-    await expect(page.getByLabel('Severidad', { exact: true })).not.toHaveValue('')
+    await expect(page.getByLabel('Gravedad', { exact: true })).not.toHaveValue('')
     const rows = table.locator('tbody tr')
     expect(await rows.count()).toBeGreaterThan(0)
     const first = rows.first()
@@ -102,7 +104,7 @@ test('owner: tablero, alertas, pendientes, emparejar y re-emparejar', async ({ p
     await expect(first.locator('td').nth(4)).toContainText(/\d/)
 
     // Filtro por tipo: todas las filas son de ese tipo.
-    await page.getByLabel('Severidad', { exact: true }).selectOption('')
+    await page.getByLabel('Gravedad', { exact: true }).selectOption('')
     const typeSel = page.getByLabel('Tipo', { exact: true })
     const [typeKey, typeCount] = Object.entries(before.alerts).find(([, n]) => n > 0)!
     await typeSel.selectOption(typeKey)
@@ -201,26 +203,30 @@ for (const vp of [
       if (route === '/alertas')
         await expect(page.getByRole(vp.width < 1024 ? 'list' : 'table', { name: 'Alertas abiertas' })).toBeVisible()
       if (route === '/pendientes') await expect(page.getByRole('list', { name: 'Disponibles de banco' })).toBeVisible()
-      if (route === '/') await expect(page.getByText('Severidad de alertas')).toBeVisible()
+      if (route === '/') await expect(page.getByText('Gravedad de las alertas')).toBeVisible()
       await noHorizontalOverflow(page)
       await page.screenshot({ path: `${SHOTS}/f9-${name}-${vp.name}.png`, fullPage: true })
+      await expectAccesible(page, `${route} a ${vp.width} px`)
     }
     await page.goto('/conciliaciones')
     await selectPeriod(page, PERIOD)
     await expect(page.getByTestId('match-row').first()).toBeVisible()
     await noHorizontalOverflow(page)
     await page.screenshot({ path: `${SHOTS}/f9-cruces-${vp.name}.png`, fullPage: true })
+    await expectAccesible(page, `/conciliaciones a ${vp.width} px`)
     await page.getByTestId('match-row').first().click()
     const dialog = page.getByRole('dialog', { name: 'Detalle del cruce' })
     await expect(dialog.getByRole('button', { name: 'Cambiar movimientos' })).toBeVisible()
-    await page.screenshot({ path: `${SHOTS}/f9-detalle-${vp.name}.png` })
+    await page.screenshot({ path: `${SHOTS}/f9-detalle-${vp.name}.png`, animations: 'disabled' })
+    await expectAccesible(page, `detalle del cruce a ${vp.width} px`, { scope: '[role="dialog"]' })
     await dialog.getByRole('button', { name: 'Cambiar movimientos' }).click()
     const picker = dialog.getByRole('region', { name: 'Cambiar movimientos' })
     await expect(picker.getByRole('list', { name: 'Disponibles de ventas' })).toBeVisible()
     await noHorizontalOverflow(page)
-    await page.screenshot({ path: `${SHOTS}/f9-panel-picker-${vp.name}.png` })
+    await page.screenshot({ path: `${SHOTS}/f9-panel-picker-${vp.name}.png`, animations: 'disabled' })
     await dialog.evaluate((el) => el.scrollTo(0, el.scrollHeight))
     await page.screenshot({ path: `${SHOTS}/f9-panel-picker-fin-${vp.name}.png` })
+    await expectAccesible(page, `selector de movimientos a ${vp.width} px`, { scope: '[role="dialog"]' })
     expect(errors).toEqual([])
   })
 }
@@ -256,6 +262,7 @@ for (const vp of [
     const shot = async (step: string) => {
       await noHorizontalOverflow(page)
       await page.screenshot({ path: `${SHOTS}/r4-${step}-${vp.name}.png`, fullPage: true })
+      await expectAccesible(page, `/cargar ${step} a ${vp.width} px`)
     }
     await page.setViewportSize({ width: vp.width, height: vp.height })
     await login(page, 'owner')

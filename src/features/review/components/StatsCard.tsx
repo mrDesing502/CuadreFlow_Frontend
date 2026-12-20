@@ -46,7 +46,7 @@ export function StatsCard({ counters, children }: { counters: PeriodCounters; ch
           </ul>
         </div>
         <div>
-          <h3 className="mb-2 text-sm font-medium text-muted-foreground">Severidad de alertas</h3>
+          <h3 className="mb-2 text-sm font-medium text-muted-foreground">Gravedad de las alertas</h3>
           <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {SEVERITIES.map((sev: AlertSeverity) => (
               <li key={sev}>

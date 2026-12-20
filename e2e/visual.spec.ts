@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { expectAccesible } from './support/a11y'
 import { apiAs, createBusinessTemplate, login, trackConsole } from './support/helpers'
 
 const VIEWPORTS = [
@@ -39,6 +40,7 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByRole('list', { name: 'Plantillas' })).toBeVisible()
       await noHorizontalOverflow(page)
       await page.screenshot({ path: `${SHOTS}/ajustes-${vp.name}.png`, fullPage: true })
+      await expectAccesible(page, `/ajustes a ${vp.width} px`)
 
       // Un procesador de comisiones desplegado.
       const proc = page.locator('details').filter({ has: page.getByText('Acredita en') }).first()
@@ -46,6 +48,7 @@ for (const vp of VIEWPORTS) {
       await expect(proc.getByLabel('Comisión general (%)')).toBeVisible()
       await noHorizontalOverflow(page)
       await page.screenshot({ path: `${SHOTS}/ajustes-comisiones-${vp.name}.png`, fullPage: true })
+      await expectAccesible(page, `/ajustes con comisiones a ${vp.width} px`, { sinFoco: true })
 
       await page.getByRole('button', { name: 'Editar Plantilla visual' }).click()
       await expect(page.getByLabel('Nombre de la plantilla')).toBeVisible()
@@ -53,7 +56,21 @@ for (const vp of VIEWPORTS) {
       await noHorizontalOverflow(page)
       await page.screenshot({ path: `${SHOTS}/ajustes-editar-plantilla-${vp.name}.png`, fullPage: true })
       await page.getByRole('group', { name: /Editar plantilla/ }).screenshot({ path: `${SHOTS}/panel-editar-${vp.name}.png` })
+      await expectAccesible(page, `editar plantilla a ${vp.width} px`, { scope: '[role="group"][aria-labelledby^="edit-"]', sinFoco: true })
       expect(errors).toEqual([])
+    })
+
+    test('/login y menú móvil: accesibles', async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('/login')
+      await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+      await expectAccesible(page, `/login a ${vp.width} px`)
+      await login(page, 'owner')
+      if (vp.width < 768) {
+        await page.getByRole('button', { name: 'Abrir menú' }).click()
+        await expect(page.getByRole('dialog')).toBeVisible()
+        await expectAccesible(page, `menú móvil a ${vp.width} px`, { scope: '[role="dialog"]' })
+      }
     })
 
     test('/periodos con el panel de cerrar o reabrir abierto', async ({ page }) => {
@@ -64,11 +81,13 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByRole('link', { name: /Ver cruces y exportar/ }).first()).toBeVisible()
       await noHorizontalOverflow(page)
       await page.screenshot({ path: `${SHOTS}/periodos-${vp.name}.png`, fullPage: true })
+      await expectAccesible(page, `/periodos a ${vp.width} px`)
       const trigger = page.getByRole('button', { name: /^(Cerrar mes|Reabrir)$/ }).first()
       await trigger.click()
       await expect(page.getByRole('group', { name: /¿Cerrar|Motivo/ }).or(page.getByLabel(/Motivo de la reapertura/)).first()).toBeVisible()
       await noHorizontalOverflow(page)
       await page.screenshot({ path: `${SHOTS}/periodos-panel-${vp.name}.png`, fullPage: true })
+      await expectAccesible(page, `/periodos con el panel abierto a ${vp.width} px`)
       expect(errors).toEqual([])
     })
   })

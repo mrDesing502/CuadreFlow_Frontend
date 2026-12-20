@@ -16,6 +16,7 @@ import { canEdit } from '@/features/auth/permissions'
 import { useMe } from '@/features/auth/hooks'
 import {
   isManualBreakdown,
+  type Channel,
   type MatchDetail,
   type MatchKind,
   type MatchStatus,
@@ -43,6 +44,9 @@ function canAct(status: MatchStatus) {
   return status === 'auto' || status === 'suggested'
 }
 
+/** Medio de pago como lo dice la gente; `unknown` no aporta nada y no se muestra. */
+const CHANNEL_LABELS: Partial<Record<Channel, string>> = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', check: 'Cheque' }
+
 function Tx({ tx }: { tx: PublicTransaction }) {
   return (
     <li className="grid gap-0.5 rounded-lg border bg-card p-3 text-sm">
@@ -53,7 +57,7 @@ function Tx({ tx }: { tx: PublicTransaction }) {
       <span className="break-words text-muted-foreground">
         Fila {tx.rowNo}
         {tx.refRaw ? ` · Ref. ${tx.refRaw}` : ''}
-        {tx.channel ? ` · ${tx.channel}` : ''}
+        {tx.channel && CHANNEL_LABELS[tx.channel] ? ` · ${CHANNEL_LABELS[tx.channel]}` : ''}
         {tx.processor ? ` · ${tx.processor}` : ''}
       </span>
       {tx.description && <span className="break-words">{tx.description}</span>}
@@ -93,7 +97,7 @@ function Breakdown({ match }: { match: MatchDetail }) {
   const b = match.breakdown
   return (
     <details className="rounded-lg border bg-card p-3">
-      <summary className="cursor-pointer text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
         Por qué se emparejaron
       </summary>
       {isManualBreakdown(b) ? (
@@ -339,7 +343,7 @@ function Body({ id, periodStatus }: { id: string; periodStatus?: PeriodStatus })
       <TxList title="Movimientos de banco" items={m.bank} />
       <TxList title="Movimientos de ventas" items={m.sales} />
       <Breakdown match={m} />
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 border-t bg-background p-4">
+      <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 border-t bg-background p-4">
         {periodStatus && periodStatus !== 'open' ? (
           <StatusNote style={PERIOD_STATUS.closed} title="Mes cerrado">
             El mes no está abierto; no se puede confirmar ni rechazar.

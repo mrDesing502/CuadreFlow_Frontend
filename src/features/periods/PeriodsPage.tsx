@@ -248,7 +248,7 @@ function PeriodCard({ period, editable }: { period: Period; editable: boolean })
       <div>
         <Link
           to="/conciliaciones"
-          className={buttonVariants({ variant: 'ghost' })}
+          className={buttonVariants({ variant: 'ghost', className: '-ml-3' })}
           aria-label={`Ver cruces y exportar de ${name}`}
           onClick={() => setSelectedPeriodId(period.id)}
         >

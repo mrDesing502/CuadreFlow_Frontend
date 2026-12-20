@@ -142,7 +142,7 @@ describe('AlertsPage', () => {
     useReviewStore.setState({ selectedPeriodId: 'p1' })
     renderPage('/alertas?type=nada&severity=high')
     await screen.findByRole('table')
-    expect(screen.getByLabelText('Severidad')).toHaveValue('high')
+    expect(screen.getByLabelText('Gravedad')).toHaveValue('high')
     expect(screen.getByLabelText('Tipo')).toHaveValue('')
     expect(seen[0]?.searchParams.get('type')).toBeNull()
     expect(seen[0]?.searchParams.get('severity')).toBe('high')

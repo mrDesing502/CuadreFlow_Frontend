@@ -127,7 +127,7 @@ export function MatchFilters({ filters, onChange }: Props) {
         </Button>
       </div>
       <details open={hasScore} className="rounded-lg border px-3 py-2">
-        <summary className="min-h-6 cursor-pointer text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
+        <summary className="min-h-11 cursor-pointer content-center text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
           Más filtros
         </summary>
         <div className="mt-3 grid gap-3">

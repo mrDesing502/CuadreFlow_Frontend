@@ -127,9 +127,9 @@ Con ambas cargas completadas, en **Inicio** (`/`) o **Revisar cruces** (`/concil
 
 - **Inicio** (`/`): elige el período `2026-11`; verás el % conciliado, conteo por estado y alertas por tipo.
 - **Revisar cruces** (`/conciliaciones`): tabla con filtros Estado, Pase, Score mínimo, Score máximo y Orden. Pulsa una fila para abrir el detalle (desglose del score y transacciones de banco y ventas). Ahí, **Confirmar** o **Rechazar** (motivo opcional, luego **Confirmar rechazo**); solo el owner.
-- **Alertas** (`/alertas`): resumen por tipo y tabla con motivo, severidad y monto; filtros por tipo y severidad (también desde las severidades de Inicio) y «Ver emparejamiento».
+- **Alertas** (`/alertas`): resumen por tipo y tabla con motivo, gravedad y monto; filtros por tipo y gravedad (también desde las gravedades de Inicio) y «Ver emparejamiento».
 - **Sin pareja** (`/pendientes`): movimientos sin emparejar; busca, elige de uno a cinco de banco y de ventas y pulsa **Emparejar**. En el detalle de un match, **Re-emparejar** cambia sus transacciones. Solo el owner; el reviewer ve la lista en solo lectura.
-- **Ajustes** (`/ajustes`): cuenta, configuración de la conciliación (tolerancias, umbrales, severidad, comisiones, retención), plantillas y equivalencias (antes «alias»). Los cambios se aplican en la próxima conciliación.
+- **Ajustes** (`/ajustes`): cuenta, configuración de la conciliación (tolerancias, umbrales, gravedad, comisiones, retención), plantillas y equivalencias (antes «alias»). Los cambios se aplican en la próxima conciliación.
 
 ## 6. Exportar
 

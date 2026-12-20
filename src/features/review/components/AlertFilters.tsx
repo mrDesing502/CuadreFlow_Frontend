@@ -35,7 +35,7 @@ export function AlertFilters({ filters, onChange }: Props) {
         </NativeSelect>
       </div>
       <div className="grid min-w-0 gap-1">
-        <Label htmlFor="a-severity">Severidad</Label>
+        <Label htmlFor="a-severity">Gravedad</Label>
         <NativeSelect
           id="a-severity"
           value={filters.severity ?? ''}

@@ -122,7 +122,7 @@ export function AlertsPage() {
           onToggle={(severity) => setFilters({ ...filters, severity })}
         />
         <details className="rounded-xl border px-4 py-3">
-          <summary className="min-h-6 cursor-pointer text-sm font-medium">Alertas por tipo</summary>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">Alertas por tipo</summary>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Alertas por tipo">
             {types.map((t) => (
               <li key={t} className="flex items-center justify-between gap-2 rounded-lg border p-3">
