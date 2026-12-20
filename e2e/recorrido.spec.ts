@@ -300,11 +300,17 @@ test('owner: exportar y cerrar el período', async ({ page }) => {
 
   // Cerrar el período.
   await page.goto('/periodos')
-  const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: PERIOD }) })
-  await item.getByRole('button', { name: 'Cerrar período' }).click()
-  await item.getByRole('button', { name: 'Confirmar cierre' }).click()
+  const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: periodLabel(PERIOD) }) })
+  await item.getByRole('button', { name: 'Cerrar mes' }).click()
+  await item.getByRole('button', { name: 'Sí, cerrar el mes' }).click()
   await expect(item.getByText('Cerrado', { exact: true })).toBeVisible({ timeout: 60_000 })
   await expect(item.getByRole('button', { name: 'Reabrir' })).toBeVisible()
+  await expect(item.getByRole('button', { name: 'Cerrar mes' })).toHaveCount(0)
+
+  // «Ver cruces y exportar» lleva a Revisar cruces con ese mes elegido.
+  await item.getByRole('link', { name: /Ver cruces y exportar/ }).click()
+  await expect(page).toHaveURL(/\/conciliaciones/)
+  await expect(page.getByLabel('Mes', { exact: true }).locator('option:checked')).toContainText(periodLabel(PERIOD))
 
   expect(consoleErrors).toEqual([])
 })

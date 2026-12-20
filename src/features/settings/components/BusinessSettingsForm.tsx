@@ -1,16 +1,21 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
+import { ChevronDown, CircleAlert, CircleCheck, Lightbulb, Lock } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch, type FieldPath } from 'react-hook-form'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { StatusBadge } from '@/components/StatusBadge'
+import { StatusNote } from '@/components/StatusNote'
+import { TONE_ICON, TONE_TEXT } from '@/components/tone-classes'
 import { ApiError } from '@/lib/api'
 import type { BusinessSettings } from '@/lib/api-types'
 import { useMe } from '@/features/auth/hooks'
 import { canEdit } from '@/features/auth/permissions'
 import { useUpdateSettings } from '../api'
 import { settingsErrorMessage } from '../errors'
+import { thresholdsExample, toleranceExample } from '../settings-examples'
 import { serverPathToField, settingsSchema, toFormValues, toUpdateInput, type SettingsValues } from '../settings-schema'
 
 type Name = FieldPath<SettingsValues>
@@ -25,15 +30,38 @@ function errorAt(errors: unknown, name: string): string | undefined {
   return typeof msg === 'string' ? msg : undefined
 }
 
-function Group({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
+function countErrors(node: unknown): number {
+  if (node == null || typeof node !== 'object') return 0
+  if (typeof (node as { message?: unknown }).message === 'string') return 1
+  return Object.values(node as Record<string, unknown>).reduce<number>((n, v) => n + countErrors(v), 0)
+}
+
+function Group({ legend, hint, example, children }: { legend: string; hint?: string; example?: string | null; children: ReactNode }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg border p-3 sm:p-4">
-      <legend className="px-1 text-sm font-medium">{legend}</legend>
-      {hint && <p className="break-words text-xs text-muted-foreground">{hint}</p>}
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+    <fieldset className="flex min-w-0 flex-col gap-3 rounded-xl border p-4">
+      <legend className="px-1 text-base font-semibold">{legend}</legend>
+      {hint && <p className="max-w-[70ch] break-words text-sm text-muted-foreground">{hint}</p>}
+      <div className={`grid min-w-0 gap-x-4 sm:grid-cols-2 lg:grid-cols-3 ${example ? '' : '-mb-4'}`}>
+        {children}
+        {example && <Example>{example}</Example>}
+      </div>
     </fieldset>
   )
 }
+
+function Example({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm tabular-nums sm:col-span-full">
+      <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 break-words">
+        <span className="font-medium">Ejemplo: </span>
+        {children}
+      </span>
+    </p>
+  )
+}
+
+const pct = (v: string) => (v.trim() === '' ? '—' : `${v.trim()} %`)
 
 export function BusinessSettingsForm({ settings }: { settings: BusinessSettings }) {
   const uid = useId()
@@ -67,10 +95,25 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
     setAck(false)
   }, [settings, reset, applied, isDirty])
 
+  const tolerance = useWatch({ control, name: 'tolerance' })
+  const thresholds = useWatch({ control, name: 'thresholds' })
+  const processors = useWatch({ control, name: 'processors' })
   const months = useWatch({ control, name: 'retentionMonths' })
   const parsedMonths = /^\d{1,4}$/.test(months ?? '') ? Number(months) : null
   const reducing = parsedMonths !== null && parsedMonths < settings.retention.months
   const disabled = !mayEdit
+
+  /** Lo plegado no puede esconder errores: se abre cada procesador con errores (el foco al primero lo da RHF). */
+  const openProcessor = (i: number) => {
+    const el = document.getElementById(`${uid}-proc-${i}`)
+    if (el instanceof HTMLDetailsElement) el.open = true
+  }
+  const revealProcessors = (errs: unknown) => {
+    const list = (errs as { processors?: unknown[] } | undefined)?.processors
+    list?.forEach((e, i) => {
+      if (countErrors(e) > 0) openProcessor(i)
+    })
+  }
 
   const onSubmit = handleSubmit(async (values) => {
     setSaved(false)
@@ -87,17 +130,22 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
     } catch (e) {
       if (e instanceof ApiError && e.code === 'VALIDATION_ERROR') {
         let unmapped = e.details.length === 0
+        let first = true
         for (const d of e.details) {
           const field = d.path ? serverPathToField(settings, d.path) : null
-          if (field) setError(field as Name, { type: 'server', message: d.message })
-          else unmapped = true
+          if (field) {
+            const m = /^processors\.(\d+)\./.exec(field)
+            if (m) openProcessor(Number(m[1]))
+            setError(field as Name, { type: 'server', message: d.message }, { shouldFocus: first })
+            first = false
+          } else unmapped = true
         }
         if (unmapped) setFormError(e)
       } else {
         setFormError(e)
       }
     }
-  })
+  }, (errs) => revealProcessors(errs))
 
   const hasCard = toFormValues(settings).processors
   const id = (n: string) => `${uid}-${n.replace(/\./g, '-')}`
@@ -107,42 +155,56 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
     const error = errorAt(errors, name)
     const described = [hint ? `${fid}-hint` : null, error ? `${fid}-error` : null].filter(Boolean).join(' ')
     return (
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <Label htmlFor={fid}>{label}</Label>
+      <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1.5 pb-4">
+        <Label htmlFor={fid} className="leading-snug">
+          {label}
+        </Label>
         <Input
           id={fid}
           type="text"
           inputMode="decimal"
           autoComplete="off"
+          className="tabular-nums"
           aria-invalid={error ? true : undefined}
           aria-describedby={described || undefined}
           {...register(name, { onChange: () => setSaved(false) })}
         />
-        {hint && (
-          <p id={`${fid}-hint`} className="break-words text-xs text-muted-foreground">
-            {hint}
-          </p>
-        )}
-        {error && (
-          <p id={`${fid}-error`} className="text-xs text-destructive">
-            {error}
-          </p>
-        )}
+        <div className="grid content-start gap-1.5">
+          {hint && (
+            <p id={`${fid}-hint`} className="break-words text-sm text-muted-foreground">
+              {hint}
+            </p>
+          )}
+          {error && (
+            <p id={`${fid}-error`} className="flex items-start gap-1.5 text-sm text-destructive">
+              <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>{error}</span>
+            </p>
+          )}
+        </div>
       </div>
     )
   }
 
-  const checkbox = (name: Name, label: string) => {
+  const checkbox = (name: Name, label: string, hint?: string) => {
     const fid = id(name)
     return (
-      <div className="flex items-center gap-2 pt-6">
-        <input
-          id={fid}
-          type="checkbox"
-          className="size-4 accent-primary"
-          {...register(name, { onChange: () => setSaved(false) })}
-        />
-        <Label htmlFor={fid}>{label}</Label>
+      <div className="flex min-w-0 flex-col justify-center gap-1 pb-4">
+        <label htmlFor={fid} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+          <input
+            id={fid}
+            type="checkbox"
+            className="size-5 shrink-0 accent-primary"
+            aria-describedby={hint ? `${fid}-hint` : undefined}
+            {...register(name, { onChange: () => setSaved(false) })}
+          />
+          {label}
+        </label>
+        {hint && (
+          <p id={`${fid}-hint`} className="text-sm text-muted-foreground">
+            {hint}
+          </p>
+        )}
       </div>
     )
   }
@@ -150,10 +212,9 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5" aria-label="Configuración del negocio">
       {showReadOnlyNotice && (
-        <Alert>
-          <AlertTitle>Solo lectura</AlertTitle>
-          <AlertDescription>Solo el propietario puede cambiar la configuración.</AlertDescription>
-        </Alert>
+        <StatusNote style={{ tone: 'info', icon: Lock }} title="Solo lectura">
+          Solo el propietario puede cambiar la configuración.
+        </StatusNote>
       )}
       {reloaded && (
         <Alert role="alert">
@@ -171,77 +232,131 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
       )}
 
       <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-5 border-0 p-0">
-        <Group legend="Tolerancia de monto" hint="Diferencia máxima aceptada entre el monto del banco y el de ventas para emparejarlos.">
-          {field('tolerance.abs', 'Tolerancia fija (Q)', 'Diferencia absoluta aceptada.')}
-          {field('tolerance.pct', 'Tolerancia porcentual (%)', 'Se aplica sobre el monto de la venta.')}
-          {field('tolerance.cap', 'Tope de tolerancia (Q)', 'La tolerancia nunca supera este monto.')}
+        <Group
+          legend="Diferencia de monto permitida"
+          hint="Cuánto pueden diferir el monto del banco y el de ventas para formar un cruce. Se acepta la mayor entre la tolerancia fija y el porcentaje de la venta, sin pasar el tope."
+          example={toleranceExample(tolerance ?? { abs: '', pct: '', cap: '' })}
+        >
+          {field('tolerance.abs', 'Tolerancia fija (Q)', 'Diferencia fija que se acepta siempre.')}
+          {field('tolerance.pct', 'Tolerancia porcentual (%)', 'Porcentaje del monto de la venta.')}
+          {field('tolerance.cap', 'Tope de tolerancia (Q)', 'Lo máximo que se acepta, aunque el porcentaje dé más.')}
         </Group>
 
-        <Group legend="Umbrales de coincidencia" hint="Puntaje de 0 a 100 que decide qué hace el sistema con cada par.">
-          {field('thresholds.auto', 'Umbral automático', 'Desde este puntaje el par se aprueba solo.')}
-          {field('thresholds.suggested', 'Umbral sugerido', 'Desde aquí se propone para revisión. No puede superar el automático.')}
+        <Group
+          legend="Cuándo aprobar un cruce"
+          hint="Cada cruce recibe un puntaje de 0 a 100 según qué tanto se parecen el banco y las ventas."
+          example={thresholdsExample(thresholds ?? { auto: '', suggested: '' })}
+        >
+          {field('thresholds.auto', 'Aprobar solo desde (puntaje)', 'Con este puntaje o más, el cruce se aprueba solo, salvo que haya otra pareja igual de probable.')}
+          {field(
+            'thresholds.suggested',
+            'Proponer para revisar desde (puntaje)',
+            'Entre este puntaje y el anterior va a «Por revisar». Debajo, no se propone. No puede superar al anterior.',
+          )}
         </Group>
 
-        <Group legend="Plazo de acreditación">
-          {field('lagMaxDays', 'Plazo máximo (días hábiles)', 'Días hábiles que puede tardar el banco en acreditar una venta.')}
+        <Group legend="Cuánto tarda el banco">
+          {field(
+            'lagMaxDays',
+            'Plazo máximo (días hábiles)',
+            'Días hábiles que puede tardar el banco en acreditar una venta (por defecto 3). Las ventas con tarjeta usan los días de su procesador.',
+          )}
         </Group>
 
-        <Group legend="Severidad de diferencias" hint="Monto desde el cual una diferencia pasa a cada nivel. Debe cumplirse medio ≤ alto ≤ crítico.">
-          {field('severity.medium', 'Media desde (Q)')}
-          {field('severity.high', 'Alta desde (Q)')}
-          {field('severity.critical', 'Crítica desde (Q)')}
+        <Group
+          legend="Gravedad de las alertas"
+          hint="La gravedad depende del monto de la diferencia. Por debajo de «media» es baja. Debe cumplirse media ≤ alta ≤ crítica."
+        >
+          {field('severity.medium', 'Gravedad media desde (Q)')}
+          {field('severity.high', 'Gravedad alta desde (Q)')}
+          {field('severity.critical', 'Gravedad crítica desde (Q)')}
         </Group>
 
-        <div className="flex min-w-0 flex-col gap-3">
-          <h3 className="text-sm font-medium">Procesadores de pago</h3>
-          {settings.matching.commissions.processors.map((p, i) => (
-            <Group key={p.code} legend={p.code}>
-              {field(
-                `processors.${i}.daysMax` as Name,
-                'Días máximos de liquidación',
-                `Mínimo configurado: ${p.settlement.daysMin}. El máximo no puede ser menor.`,
-              )}
-              {hasCard[i]?.debit && (
-                <>
-                  {field(`processors.${i}.debit.pct` as Name, 'Comisión débito (%)')}
-                  {field(`processors.${i}.debit.fixed` as Name, 'Cargo fijo débito (Q)')}
-                </>
-              )}
-              {hasCard[i]?.credit && (
-                <>
-                  {field(`processors.${i}.credit.pct` as Name, 'Comisión crédito (%)')}
-                  {field(`processors.${i}.credit.fixed` as Name, 'Cargo fijo crédito (Q)')}
-                </>
-              )}
-              {field(`processors.${i}.defaultFee.pct` as Name, 'Comisión general (%)', 'Se usa cuando no hay regla específica.')}
-              {field(`processors.${i}.defaultFee.fixed` as Name, 'Cargo fijo general (Q)')}
-              {checkbox(`processors.${i}.vatEnabled` as Name, 'Cobra IVA sobre la comisión')}
-              {field(`processors.${i}.vatRate` as Name, 'IVA sobre la comisión (%)')}
-            </Group>
-          ))}
-        </div>
+        <section className="flex min-w-0 flex-col gap-3" aria-labelledby={id('fees')}>
+          <div className="grid gap-1">
+            <h3 id={id('fees')} className="text-base font-semibold">
+              Comisiones de tarjetas
+            </h3>
+            <p className="max-w-[70ch] text-sm text-muted-foreground">
+              Una por procesador de pago: débito y crédito a 1 cuota. La comisión general se usa cuando no hay regla para esa tarjeta o
+              esas cuotas. El IVA se calcula sobre la comisión.
+            </p>
+          </div>
+          {settings.matching.commissions.processors.map((p, i) => {
+            const cur = processors?.[i]
+            const nErr = countErrors((errors.processors as unknown[] | undefined)?.[i])
+            return (
+              <details
+                key={p.code}
+                id={`${uid}-proc-${i}`}
+                className="group rounded-xl border bg-card"
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                  <span className="font-semibold">{p.code}</span>
+                  <span className="min-w-0 text-sm tabular-nums text-muted-foreground">
+                    Acredita en {cur?.daysMax?.trim() || '—'} días como máximo · comisión general {pct(cur?.defaultFee.pct ?? '')}
+                    {cur?.vatEnabled ? ' + IVA' : ''}
+                  </span>
+                  {nErr > 0 && (
+                    <StatusBadge tone="danger" icon={CircleAlert}>
+                      {nErr === 1 ? '1 campo por corregir' : `${nErr} campos por corregir`}
+                    </StatusBadge>
+                  )}
+                  <ChevronDown aria-hidden="true" className="ml-auto size-5 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="grid min-w-0 gap-x-4 border-t p-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {field(
+                    `processors.${i}.daysMax` as Name,
+                    'Días máximos de acreditación',
+                    `Mínimo configurado: ${p.settlement.daysMin}. El máximo no puede ser menor.`,
+                  )}
+                  {hasCard[i]?.debit && (
+                    <>
+                      {field(`processors.${i}.debit.pct` as Name, 'Comisión débito (%)')}
+                      {field(`processors.${i}.debit.fixed` as Name, 'Cargo fijo débito (Q)')}
+                    </>
+                  )}
+                  {hasCard[i]?.credit && (
+                    <>
+                      {field(`processors.${i}.credit.pct` as Name, 'Comisión crédito (%)')}
+                      {field(`processors.${i}.credit.fixed` as Name, 'Cargo fijo crédito (Q)')}
+                    </>
+                  )}
+                  {field(`processors.${i}.defaultFee.pct` as Name, 'Comisión general (%)', 'Se usa cuando no hay regla para esa tarjeta o cuotas.')}
+                  {field(`processors.${i}.defaultFee.fixed` as Name, 'Cargo fijo general (Q)')}
+                  {checkbox(`processors.${i}.vatEnabled` as Name, 'Cobra IVA sobre la comisión')}
+                  {field(`processors.${i}.vatRate` as Name, 'IVA sobre la comisión (%)')}
+                </div>
+              </details>
+            )
+          })}
+        </section>
 
-        <Group legend="Retención de datos">
-          {field('retentionMonths', 'Meses de retención', 'Entre 1 y 120 meses.')}
+        <Group legend="Cuánto tiempo guardar los datos">
+          {field(
+            'retentionMonths',
+            'Meses de conservación',
+            'Se borran los meses cerrados hace más tiempo que este (entre 1 y 120). Los meses abiertos no se tocan.',
+          )}
         </Group>
         {reducing && (
           <Alert role="alert">
-            <AlertTitle>Reducir la retención borra datos</AlertTitle>
+            <AlertTitle>Reducir la conservación borra datos</AlertTitle>
             <AlertDescription>
               <p>
-                La purga automática borra definitivamente, con todos sus datos, los períodos cerrados hace más de {parsedMonths}{' '}
-                {parsedMonths === 1 ? 'mes' : 'meses'} (hoy: {settings.retention.months}). Los períodos abiertos no se tocan.
+                La limpieza automática borra definitivamente, con todos sus datos, los meses cerrados hace más de {parsedMonths}{' '}
+                {parsedMonths === 1 ? 'mes' : 'meses'} (hoy: {settings.retention.months}). Los meses abiertos no se tocan.
               </p>
-              <div className="mt-2 flex items-start gap-2">
+              <label htmlFor={id('ack')} className="mt-2 flex min-h-11 cursor-pointer items-start gap-3 text-sm font-medium">
                 <input
                   id={id('ack')}
                   type="checkbox"
-                  className="mt-0.5 size-4 accent-primary"
+                  className="mt-3 size-5 shrink-0 accent-primary"
                   checked={ack}
                   onChange={(e) => setAck(e.target.checked)}
                 />
-                <Label htmlFor={id('ack')}>Entiendo que los períodos cerrados más antiguos se podrán borrar.</Label>
-              </div>
+                <span className="py-3">Entiendo que los meses cerrados más antiguos se podrán borrar.</span>
+              </label>
             </AlertDescription>
           </Alert>
         )}
@@ -249,7 +364,7 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
 
       {mayEdit && (
         <div className="flex flex-col gap-2">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Los cambios se aplican en la próxima conciliación; las ya hechas no cambian.
           </p>
           <div className="flex flex-wrap items-center gap-3">
@@ -257,7 +372,8 @@ export function BusinessSettingsForm({ settings }: { settings: BusinessSettings 
               {update.isPending ? 'Guardando…' : 'Guardar cambios'}
             </Button>
             {saved && (
-              <p role="status" className="text-sm text-muted-foreground">
+              <p role="status" className={`flex items-center gap-1.5 text-sm font-medium ${TONE_TEXT.success}`}>
+                <CircleCheck aria-hidden="true" className={`size-5 ${TONE_ICON.success}`} />
                 Configuración guardada.
               </p>
             )}

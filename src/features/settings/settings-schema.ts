@@ -184,23 +184,23 @@ export const settingsSchema = z
     const auto = check(['thresholds', 'auto'], v.thresholds.auto, 'thr')
     const sug = check(['thresholds', 'suggested'], v.thresholds.suggested, 'thr')
     if (auto !== undefined && sug !== undefined && sug > auto) {
-      bad(['thresholds', 'suggested'], 'Debe ser menor o igual que el umbral automático.')
+      bad(['thresholds', 'suggested'], 'Debe ser menor o igual que el puntaje para aprobar solo.')
     }
     check(['lagMaxDays'], v.lagMaxDays, 'days')
     const med = check(['severity', 'medium'], v.severity.medium, 'money')
     const high = check(['severity', 'high'], v.severity.high, 'money')
     const crit = check(['severity', 'critical'], v.severity.critical, 'money')
     if (med !== undefined && high !== undefined && med > high) {
-      bad(['severity', 'medium'], 'Debe ser menor o igual que el monto de severidad alta.')
+      bad(['severity', 'medium'], 'Debe ser menor o igual que el monto de gravedad alta.')
     }
     if (high !== undefined && crit !== undefined && high > crit) {
-      bad(['severity', 'high'], 'Debe ser menor o igual que el monto de severidad crítica.')
+      bad(['severity', 'high'], 'Debe ser menor o igual que el monto de gravedad crítica.')
     }
     check(['retentionMonths'], v.retentionMonths, 'months')
     v.processors.forEach((p, i) => {
       const max = check(['processors', i, 'daysMax'], p.daysMax, 'days')
       if (max !== undefined && max < p.daysMin) {
-        bad(['processors', i, 'daysMax'], `Debe ser mayor o igual que el mínimo (${p.daysMin}).`)
+        bad(['processors', i, 'daysMax'], `Debe ser mayor o igual que el mínimo de días (${p.daysMin}).`)
       }
       for (const card of ['debit', 'credit'] as const) {
         const f = p[card]

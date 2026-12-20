@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { apiAs, createBusinessTemplate, login, PERIOD, selectPeriod, trackConsole } from './support/helpers'
+import { apiAs, createBusinessTemplate, login, PERIOD, periodLabel, selectPeriod, trackConsole } from './support/helpers'
 
 // Corre después de recorrido.spec.ts (orden alfabético): ya hay conciliación y el período está cerrado.
 test.describe('rol reviewer: solo lectura', () => {
   test.beforeAll(async ({ browser }) => {
-    // Un alias y una plantilla propios del negocio para comprobar que el reviewer no ve acciones sobre ellos.
+    // Una equivalencia y una plantilla propios del negocio para comprobar que el reviewer no ve acciones sobre ellos.
     const api = await apiAs(browser, 'owner')
     try {
       const alias = await api.request.post('/api/v1/aliases', { data: { bankRef: 'Neonet comercio', salesRef: 'Tarjeta debito' } })
@@ -26,9 +26,9 @@ test.describe('rol reviewer: solo lectura', () => {
     await expect(page.getByLabel('Tolerancia fija (Q)')).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Guardar cambios' })).toHaveCount(0)
 
-    await expect(page.getByRole('list', { name: 'Lista de alias' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Crear alias' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^Eliminar alias/ })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'Lista de equivalencias' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Agregar equivalencia' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Eliminar equivalencia/ })).toHaveCount(0)
 
     const tpls = page.getByRole('list', { name: 'Plantillas' })
     await expect(tpls.getByText('Plantilla del negocio')).toBeVisible()
@@ -38,9 +38,10 @@ test.describe('rol reviewer: solo lectura', () => {
 
   test('Meses sin cerrar ni reabrir', async ({ page }) => {
     await page.goto('/periodos')
-    await expect(page.getByRole('heading', { name: PERIOD })).toBeVisible()
-    await expect(page.getByText('Solo el propietario puede cerrar o reabrir períodos.')).toBeVisible()
-    await expect(page.getByRole('button', { name: /Cerrar período|Reabrir/ })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: periodLabel(PERIOD) })).toBeVisible()
+    await expect(page.getByText('Solo el propietario puede cerrar o reabrir meses.')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Cerrar mes|Reabrir|Sí, cerrar/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Ver cruces y exportar/ }).first()).toBeVisible()
   })
 
   test('el detalle de un match no ofrece confirmar ni rechazar', async ({ page }) => {

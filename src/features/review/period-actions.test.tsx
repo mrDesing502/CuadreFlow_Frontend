@@ -46,14 +46,14 @@ describe('useClosePeriod', () => {
 
   it.each([
     ['CONFLICT', /cambió/],
-    ['INVALID_STATE', /conciliación terminada/],
-    ['PERIOD_CLOSED', /no está abierto/],
+    ['INVALID_STATE', /termina de conciliar/],
+    ['PERIOD_CLOSED', /ya no está abierto/],
   ])('error %s', async (code, re) => {
     server.use(http.post('/api/v1/periods/p1/close', () => err(409, code)))
     const { spy, wrapper } = setup()
     const { result } = renderHook(() => useClosePeriod(), { wrapper })
     const e = await act(() => result.current.mutateAsync({ id: 'p1', version: 2 }).catch((x: unknown) => x))
-    expect(periodErrorMessage(e)).toMatch(re)
+    expect(periodErrorMessage(e, 'close')).toMatch(re)
     expect(spy).toHaveBeenCalled() // onSettled también en error
   })
 })
@@ -82,6 +82,6 @@ describe('useReopenPeriod', () => {
     const e = await act(() =>
       result.current.mutateAsync({ id: 'p1', version: 3, reason: 'Corrección de datos' }).catch((x: unknown) => x),
     )
-    expect(periodErrorMessage(e)).toMatch(/siguiente/)
+    expect(periodErrorMessage(e, 'reopen')).toMatch(/mes siguiente/)
   })
 })

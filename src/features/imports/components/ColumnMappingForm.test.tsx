@@ -46,7 +46,7 @@ describe('ColumnMappingForm', () => {
     const { user, onSaved } = setup('owner')
     await user.type(await screen.findByLabelText('Nombre de la plantilla'), 'Mi banco')
     await user.selectOptions(screen.getByLabelText(/Fecha \*/), 'Fecha')
-    await user.selectOptions(screen.getByLabelText('Signo del monto'), 'debitCredit')
+    await user.selectOptions(screen.getByLabelText('Cómo viene el monto'), 'debitCredit')
     await user.click(screen.getByRole('button', { name: 'Guardar plantilla' }))
     expect(await screen.findByText(/«Débito» es obligatoria/)).toBeInTheDocument()
     expect(screen.getByText(/«Crédito» es obligatoria/)).toBeInTheDocument()
@@ -65,7 +65,7 @@ describe('ColumnMappingForm', () => {
     const { user, onSaved } = setup('owner')
     await user.type(await screen.findByLabelText('Nombre de la plantilla'), 'Mi banco')
     await user.selectOptions(screen.getByLabelText(/Fecha \*/), 'Fecha')
-    await user.selectOptions(screen.getByLabelText('Signo del monto'), 'debitCredit')
+    await user.selectOptions(screen.getByLabelText('Cómo viene el monto'), 'debitCredit')
     await user.selectOptions(screen.getByLabelText(/Débito \*/), 'Débito')
     await user.selectOptions(screen.getByLabelText(/Crédito \*/), 'Crédito')
     expect(screen.getByText('Ejemplo: 150.00')).toBeInTheDocument()
@@ -81,6 +81,33 @@ describe('ColumnMappingForm', () => {
       defaultCurrency: 'GTQ',
       headers,
     })
+  })
+
+  it('un error en opciones avanzadas las abre y lleva el foco al campo', async () => {
+    const { user } = setup('owner')
+    await user.type(await screen.findByLabelText('Nombre de la plantilla'), 'Mi banco')
+    await user.selectOptions(screen.getByLabelText(/Fecha \*/), 'Fecha')
+    await user.selectOptions(screen.getByLabelText(/Monto \*/), 'Saldo')
+    const details = screen.getByText('Opciones avanzadas').closest('details')!
+    expect(details.open).toBe(false)
+    await user.selectOptions(screen.getByLabelText('Separador de miles'), '.')
+    await user.selectOptions(screen.getByLabelText('Separador de centavos'), '.')
+    await user.click(screen.getByRole('button', { name: 'Guardar plantilla' }))
+    expect(await screen.findByText('Debe ser distinto del separador decimal.')).toBeInTheDocument()
+    expect(details.open).toBe(true)
+    const field = screen.getByLabelText('Separador de miles')
+    await waitFor(() => expect(field).toHaveFocus())
+    expect(field.getAttribute('aria-describedby')).toContain('-error')
+  })
+
+  it('el aviso de la plantilla usa el nombre del dato en español', () => {
+    setup('owner', { mappingIssues: [{ path: 'columns.counterparty', message: 'No está' }] })
+    expect(screen.getByText('Quién paga o recibe: No está')).toBeInTheDocument()
+  })
+
+  it('la fila de los títulos empieza en 1 por defecto', async () => {
+    setup('owner')
+    expect(await screen.findByLabelText('Fila de los títulos')).toHaveValue(1)
   })
 
   it('mapea VALIDATION_ERROR a campos y muestra mappingIssues', async () => {

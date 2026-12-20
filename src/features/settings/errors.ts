@@ -29,11 +29,11 @@ export function settingsErrorMessage(err: unknown): string {
 
 export function aliasErrorMessage(err: unknown): string {
   return resolve(err, {
-    CONFLICT: 'Ese alias ya existe.',
-    VALIDATION_ERROR: 'Cada referencia debe tener texto utilizable (entre 1 y 120 caracteres).',
-    FORBIDDEN: 'Solo el propietario puede gestionar los alias.',
-    NOT_FOUND: 'El alias ya no existe; se recargó la lista.',
-    INVALID_STATE: 'El alias no se puede modificar en este momento.',
+    CONFLICT: 'Esa equivalencia ya existe.',
+    VALIDATION_ERROR: 'Cada texto debe tener contenido utilizable (entre 1 y 120 caracteres).',
+    FORBIDDEN: 'Solo el propietario puede gestionar las equivalencias.',
+    NOT_FOUND: 'La equivalencia ya no existe; se recargó la lista.',
+    INVALID_STATE: 'La equivalencia no se puede modificar en este momento.',
   })
 }
 
