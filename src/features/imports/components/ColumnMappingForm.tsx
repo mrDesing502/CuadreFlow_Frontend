@@ -35,6 +35,7 @@ import {
   toTemplateUpdate,
   type MappingValues,
 } from '../mapping-schema'
+import { NativeSelect } from '@/components/ui/native-select'
 
 export interface ColumnMappingFormProps {
   source: ImportSource
@@ -59,9 +60,6 @@ const DECIMAL_LABELS: Record<string, string> = { '.': 'Punto (.)', ',': 'Coma (,
 const THOUSANDS_LABELS: Record<string, string> = { ',': 'Coma (,)', '.': 'Punto (.)', ' ': 'Espacio', '': 'Ninguno' }
 const DELIMITER_LABELS: Record<string, string> = { ',': 'Coma (,)', ';': 'Punto y coma (;)', '\t': 'Tabulador', '|': 'Barra (|)' }
 const ENCODING_LABELS: Record<string, string> = { utf8: 'UTF-8', latin1: 'Latin-1 (ISO-8859-1)' }
-
-const selectClass =
-  'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 py-1 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30'
 
 function requiredColumns(signMode: MappingValues['parse']['signMode']): ColumnKey[] {
   const need: ColumnKey[] =
@@ -271,9 +269,8 @@ export function ColumnMappingForm({
                     {...register(`columns.${key}`)}
                   />
                 ) : (
-                  <select
+                  <NativeSelect
                     id={fid}
-                    className={selectClass}
                     aria-invalid={!!e}
                     aria-required={isReq}
                     aria-describedby={describedBy(fid, e, hint)}
@@ -287,7 +284,7 @@ export function ColumnMappingForm({
                         </option>
                       ),
                     )}
-                  </select>
+                  </NativeSelect>
                 )}
               </Field>
             )
@@ -377,14 +374,14 @@ function SelectField({
 }) {
   return (
     <Field id={id} label={label} error={error}>
-      <select id={id} className={selectClass} aria-invalid={!!error} aria-describedby={describedBy(id, error)} {...reg}>
+      <NativeSelect id={id} aria-invalid={!!error} aria-describedby={describedBy(id, error)} {...reg}>
         {empty !== undefined && <option value="">{empty}</option>}
         {options.map(([v, l]) => (
           <option key={v} value={v}>
             {l}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </Field>
   )
 }

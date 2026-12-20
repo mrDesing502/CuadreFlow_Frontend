@@ -236,7 +236,7 @@ export function TransactionPicker({
           </p>
         )}
         {!problem && t.diffCents !== 0 && (
-          <p className="font-medium text-amber-700 dark:text-amber-400">
+          <p className="font-medium text-warning-foreground">
             Atención: la diferencia entre banco y ventas no es 0 ({fmt(t.diffCents)}). Puedes emparejar igualmente.
           </p>
         )}
