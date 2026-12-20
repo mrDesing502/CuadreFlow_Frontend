@@ -1,6 +1,6 @@
 # CuadreFlow Frontend - Panel de conciliación bancaria
 
-Frontend de **CuadreFlow**, un sistema de **conciliación bancaria**. El usuario sube el extracto del banco y el reporte de ventas de un mes, mapea sus columnas, revisa lo que el motor concilió (confirmar o rechazar), consulta los contadores de alertas, exporta a Excel o PDF y cierra el período. Es una SPA que consume la API del backend.
+Frontend de **CuadreFlow**, un sistema de **conciliación bancaria**. El usuario sube el extracto del banco y el reporte de ventas de un mes, mapea sus columnas, revisa lo que el motor concilió (confirmar o rechazar), consulta los contadores de alertas, exporta a Excel o PDF y cierra el mes. Es una SPA que consume la API del backend.
 
 > **Repositorios del proyecto**
 >
@@ -129,7 +129,7 @@ Con ambas cargas completadas, en **Inicio** (`/`) o **Revisar cruces** (`/concil
 - **Revisar cruces** (`/conciliaciones`): tabla con filtros Estado, Pase, Score mínimo, Score máximo y Orden. Pulsa una fila para abrir el detalle (desglose del score y transacciones de banco y ventas). Ahí, **Confirmar** o **Rechazar** (motivo opcional, luego **Confirmar rechazo**); solo el owner.
 - **Alertas** (`/alertas`): resumen por tipo y tabla con motivo, severidad y monto; filtros por tipo y severidad (también desde las severidades de Inicio) y «Ver emparejamiento».
 - **Sin pareja** (`/pendientes`): movimientos sin emparejar; busca, elige de uno a cinco de banco y de ventas y pulsa **Emparejar**. En el detalle de un match, **Re-emparejar** cambia sus transacciones. Solo el owner; el reviewer ve la lista en solo lectura.
-- **Ajustes** (`/ajustes`): cuenta, configuración de la conciliación (tolerancias, umbrales, severidad, comisiones, retención), plantillas y alias. Los cambios se aplican en la próxima conciliación.
+- **Ajustes** (`/ajustes`): cuenta, configuración de la conciliación (tolerancias, umbrales, severidad, comisiones, retención), plantillas y equivalencias (antes «alias»). Los cambios se aplican en la próxima conciliación.
 
 ## 6. Exportar
 
@@ -137,7 +137,7 @@ En **Revisar cruces**, usa **Exportar Excel** y **Exportar PDF**; al terminar ap
 
 ## 7. Cerrar y reabrir el período
 
-En **Meses** (`/periodos`), solo owner: **Cerrar período** y luego **Confirmar cierre**. Con el período cerrado, el detalle de un match ya no ofrece Confirmar/Rechazar y la conciliación queda bloqueada («El período no está abierto.»). Al cerrar, el backend crea el período siguiente con los pendientes arrastrados. Para volver a abrirlo, **Reabrir**, escribe el motivo y pulsa **Reabrir período**.
+En **Meses** (`/periodos`), solo owner: **Cerrar mes** y luego **Sí, cerrar el mes**. Con el período cerrado, el detalle de un match ya no ofrece Confirmar/Rechazar y la conciliación queda bloqueada («El período no está abierto.»). Al cerrar, el backend crea el período siguiente con los pendientes arrastrados. Para volver a abrirlo, **Reabrir**, escribe el motivo y pulsa **Reabrir mes**.
 
 # Rutas y roles
 
@@ -152,7 +152,7 @@ En **Meses** (`/periodos`), solo owner: **Cerrar período** y luego **Confirmar 
 | `/periodos`       | Meses            | Sí    | Solo lectura                |
 | `/ajustes`        | Ajustes          | Sí    | Solo lectura                |
 
-En `/ajustes` solo el owner puede cambiar la configuración, los alias y las plantillas del negocio; las plantillas de sistema no se editan. El Tablero es el primer enlace de la barra lateral. Las acciones de edición usan `canEdit(role)`; el servidor valida de nuevo.
+En `/ajustes` solo el owner puede cambiar la configuración, las equivalencias y las plantillas del negocio; las plantillas de sistema no se editan. El Tablero es el primer enlace de la barra lateral. Las acciones de edición usan `canEdit(role)`; el servidor valida de nuevo.
 
 # Comandos disponibles
 

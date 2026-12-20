@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { Role, Template } from '@/lib/api-types'
 import { server } from '@/test/server'
@@ -25,7 +26,9 @@ function setup(role: Role, list: Template[] = [biz, sys]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
     <QueryClientProvider client={qc}>
-      <TemplatesCard />
+      <MemoryRouter>
+        <TemplatesCard />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return userEvent.setup()
@@ -43,6 +46,27 @@ describe('TemplatesCard', () => {
     expect(screen.getAllByRole('button', { name: /^Editar / })).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Editar Plantilla base' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Borrar Plantilla base' })).not.toBeInTheDocument()
+  })
+
+  it('explica qué es una plantilla y por qué la de sistema no se edita', async () => {
+    setup('owner')
+    expect(await screen.findByText(/en qué columna de tu archivo está cada dato/)).toBeInTheDocument()
+    expect(await screen.findByText('Incluida en CuadreFlow; no se puede cambiar.')).toBeInTheDocument()
+  })
+
+  it('sin plantillas muestra el estado vacío con enlace para subir un archivo', async () => {
+    setup('owner', [])
+    expect(await screen.findByText('Aún no tienes plantillas.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Subir un archivo' })).toHaveAttribute('href', '/cargar')
+  })
+
+  it('si falla la carga ofrece Reintentar', async () => {
+    const user = setup('owner')
+    server.use(http.get('*/templates', () => HttpResponse.json({ error: { code: 'INTERNAL', message: 'x' } }, { status: 500 })))
+    expect(await screen.findByText('No se pudieron cargar las plantillas')).toBeInTheDocument()
+    server.use(http.get('*/templates', () => HttpResponse.json({ data: [biz] })))
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Mi banco')).toBeInTheDocument()
   })
 
   it('reviewer no ve acciones', async () => {
@@ -63,7 +87,7 @@ describe('TemplatesCard', () => {
     await user.click(await screen.findByRole('button', { name: 'Editar Mi banco' }))
     const name = await screen.findByLabelText('Nombre de la plantilla')
     expect(name).toHaveValue('Mi banco')
-    expect(screen.getByLabelText(/Monto/)).toHaveValue('3')
+    expect(screen.getByLabelText(/Monto/)).toHaveValue('4')
     await user.clear(name)
     await user.type(name, 'Banco 2')
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))

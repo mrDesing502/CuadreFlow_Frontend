@@ -4,7 +4,7 @@ export const PERIOD_STATUS_LABELS: Record<PeriodStatus, string> = {
   open: 'Abierto',
   closing: 'Cerrando',
   closed: 'Cerrado',
-  purging: 'Depurando',
+  purging: 'Borrando datos',
 }
 
 /** Más reciente primero (la clave YYYY-MM ordena lexicográficamente). */

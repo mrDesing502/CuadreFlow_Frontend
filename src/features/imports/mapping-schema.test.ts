@@ -19,7 +19,7 @@ function base(over: Partial<MappingValues> = {}): MappingValues {
     source: 'bank',
     fileType: 'csv',
     sheet: '',
-    headerRow: 0,
+    headerRow: 1,
     columns: { ...emptyCols, date: 'Fecha', amount: 'Monto' },
     parse: { ...DEFAULT_MAPPING_PARSE },
     defaultCurrency: 'GTQ',
@@ -58,8 +58,14 @@ describe('mappingSchema', () => {
     const x = base({ fileType: 'xlsx', parse: { ...DEFAULT_MAPPING_PARSE, delimiter: ';', encoding: 'latin1' } })
     expect(paths(x)).toEqual(expect.arrayContaining(['parse.delimiter', 'parse.encoding']))
   })
-  it('headerRow entero 0-50', () => {
-    expect(paths(base({ headerRow: 51 }))).toContain('headerRow')
+  it('la hoja «0» no es válida (se cuenta desde 1)', () => {
+    expect(paths(base({ fileType: 'xlsx', sheet: '0' }))).toContain('sheet')
+    expect(paths(base({ fileType: 'xlsx', sheet: '1' }))).toEqual([])
+  })
+  it('headerRow entero 1-51', () => {
+    expect(paths(base({ headerRow: 0 }))).toContain('headerRow')
+    expect(paths(base({ headerRow: 51 }))).toEqual([])
+    expect(paths(base({ headerRow: 52 }))).toContain('headerRow')
     expect(paths(base({ headerRow: 1.5 }))).toContain('headerRow')
     expect(paths(base({ headerRow: Number.NaN }))).toContain('headerRow')
   })
@@ -88,7 +94,7 @@ describe('toTemplateInput', () => {
   it('xlsx: hoja y sin delimiter', () => {
     const v = base({ fileType: 'xlsx', sheet: '2' })
     const out = toTemplateInput(v, headers)
-    expect(out.sheet).toBe(2)
+    expect(out.sheet).toBe(1)
     expect(out.parse.delimiter).toBeUndefined()
   })
 })
@@ -118,9 +124,20 @@ describe('toTemplateUpdate', () => {
     const t = tpl()
     const v = templateToValues(t)
     v.columns.date = '7'
-    v.columns.reference = '50'
+    v.columns.reference = '51'
     v.columns.description = ' Detalle '
-    expect(toTemplateUpdate(v, t).columns).toEqual({ date: 7, amount: 3, reference: '50', description: 'Detalle' })
+    expect(toTemplateUpdate(v, t).columns).toEqual({ date: 6, amount: 3, reference: '51', description: 'Detalle' })
+  })
+  it('se muestra contando desde 1 y sin cambios vuelve idéntico (índices, nombres y dígitos como texto)', () => {
+    const t = tpl({ headerRow: 2, columns: { date: 'Fecha', amount: 3, reference: '5', description: 0 } })
+    const v = templateToValues(t)
+    expect(v.headerRow).toBe(3)
+    expect(v.columns).toMatchObject({ date: 'Fecha', amount: '4', reference: '5', description: '1' })
+    const out = toTemplateUpdate(v, t)
+    expect(out.headerRow).toBe(2)
+    expect(out.columns).toEqual({ date: 'Fecha', amount: 3, reference: '5', description: 0 })
+    v.columns.amount = '5'
+    expect(toTemplateUpdate(v, t).columns?.amount).toBe(4)
   })
   it('un encabezado original con dígitos conserva su tipo string', () => {
     const t = tpl({ columns: { date: '5', amount: 1 } })
@@ -140,11 +157,13 @@ describe('toTemplateUpdate', () => {
     const v = templateToValues(x)
     expect(toTemplateUpdate(v, x).sheet).toBe('Movs')
     expect(toTemplateUpdate({ ...v, sheet: '' }, x).sheet).toBe(0)
-    expect(toTemplateUpdate({ ...v, sheet: '2' }, x).sheet).toBe(2)
+    expect(toTemplateUpdate({ ...v, sheet: '2' }, x).sheet).toBe(1)
     const y = tpl({ fileType: 'xlsx', sheet: null })
     expect(toTemplateUpdate({ ...templateToValues(y), sheet: '' }, y)).not.toHaveProperty('sheet')
     const z = tpl({ fileType: 'xlsx', sheet: 1 })
+    expect(templateToValues(z).sheet).toBe('2')
     expect(toTemplateUpdate(templateToValues(z), z).sheet).toBe(1)
+    expect(toTemplateUpdate({ ...templateToValues(z), sheet: '3' }, z).sheet).toBe(2)
   })
   it('columnTextIssues marca nombres inválidos y acepta índices y valores sin cambios', () => {
     const t = tpl({ columns: { date: 'Fecha', amount: 'Monto $' as never } })
@@ -152,6 +171,8 @@ describe('toTemplateUpdate', () => {
     expect(columnTextIssues(v, t)).toEqual({})
     v.columns.reference = 'a<b'
     v.columns.description = '12'
-    expect(Object.keys(columnTextIssues(v, t))).toEqual(['reference'])
+    v.columns.currency = '0'
+    expect(Object.keys(columnTextIssues(v, t))).toEqual(['reference', 'currency'])
+    expect(columnTextIssues(v, t).currency).toMatch(/primera columna es la 1/)
   })
 })

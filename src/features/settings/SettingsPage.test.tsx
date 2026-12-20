@@ -23,9 +23,11 @@ describe('SettingsPage', () => {
     renderApp('/ajustes')
     expect(await screen.findByText('Ana Pérez')).toBeInTheDocument()
     expect(screen.getByText('Revisor')).toBeInTheDocument()
+    expect(await screen.findByText(/No puedes confirmar cruces, cerrar meses ni cambiar los ajustes/)).toBeInTheDocument()
+    expect(screen.getByText('Textos equivalentes')).toBeInTheDocument()
     expect(await screen.findByText('Banco Industrial')).toBeInTheDocument()
-    expect(screen.getByText('Conciliación')).toBeInTheDocument()
-    expect(await screen.findByText('Aún no hay alias.')).toBeInTheDocument()
+    expect(screen.getByText('Reglas para encontrar cruces')).toBeInTheDocument()
+    expect(await screen.findByText('Aún no hay equivalencias.')).toBeInTheDocument()
   })
 
   it('muestra estado vacío de plantillas', async () => {
@@ -35,6 +37,6 @@ describe('SettingsPage', () => {
       http.get('*/api/v1/templates', () => HttpResponse.json({ data: [] })),
     )
     renderApp('/ajustes')
-    expect(await screen.findByText('Aún no hay plantillas.')).toBeInTheDocument()
+    expect(await screen.findByText('Aún no tienes plantillas.')).toBeInTheDocument()
   })
 })

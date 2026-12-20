@@ -50,13 +50,16 @@ describe('AliasesCard', () => {
       }),
     ])
     expect(await screen.findByText('BANCO 1 ↔ VENTA 1')).toBeInTheDocument()
-    expect(screen.getByText('Aprendido')).toBeInTheDocument()
+    expect(screen.getByText('Aprendida')).toBeInTheDocument()
     expect(screen.getByText('En uso')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Crear alias' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Eliminar alias/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar equivalencia' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Eliminar equivalencia/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     expect(await screen.findByText('BANCO 2 ↔ VENTA 2')).toBeInTheDocument()
     expect(screen.getByText('Sin usar')).toBeInTheDocument()
+    expect(screen.getByText(/más del doble de aciertos que de rechazos/)).toBeInTheDocument()
+    expect(screen.getByText('Agregada a mano')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Lista de equivalencias' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cargar más' })).not.toBeInTheDocument()
   })
 
@@ -69,8 +72,8 @@ describe('AliasesCard', () => {
         return HttpResponse.json({ data: { items: q ? [] : [], nextCursor: null } })
       }),
     ])
-    expect(await screen.findByText('Aún no hay alias.')).toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('Buscar alias'), 'visa')
+    expect(await screen.findByText('Aún no hay equivalencias.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Buscar equivalencia'), 'visa')
     expect(await screen.findByText('Sin resultados para tu búsqueda.')).toBeInTheDocument()
     expect(qs).toContain('visa')
   })
@@ -84,11 +87,11 @@ describe('AliasesCard', () => {
         return HttpResponse.json({ data: mk(9) }, { status: 201 })
       }),
     ])
-    await screen.findByText('Aún no hay alias.')
+    await screen.findByText('Aún no hay equivalencias.')
     await userEvent.type(await screen.findByLabelText('Texto del banco'), '  VISANET 123 ')
     await userEvent.type(screen.getByLabelText('Texto de ventas'), 'Tarjeta')
-    await userEvent.click(screen.getByRole('button', { name: 'Crear alias' }))
-    expect(await screen.findByText('Alias creado.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar equivalencia' }))
+    expect(await screen.findByText('Equivalencia agregada.')).toBeInTheDocument()
     expect(body).toEqual({ bankRef: 'VISANET 123', salesRef: 'Tarjeta' })
     expect(screen.getByLabelText('Texto del banco')).toHaveValue('')
   })
@@ -98,12 +101,12 @@ describe('AliasesCard', () => {
       http.get('*/api/v1/aliases', () => HttpResponse.json({ data: { items: [], nextCursor: null } })),
       http.post('*/api/v1/aliases', () => err('CONFLICT', 'dup', 409)),
     ])
-    await userEvent.click(await screen.findByRole('button', { name: 'Crear alias' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Agregar equivalencia' }))
     expect(await screen.findByText('El texto del banco es obligatorio.')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Texto del banco'), 'A')
     await userEvent.type(screen.getByLabelText('Texto de ventas'), 'B')
-    await userEvent.click(screen.getByRole('button', { name: 'Crear alias' }))
-    expect(await screen.findByText('Ese alias ya existe.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar equivalencia' }))
+    expect(await screen.findByText('Esa equivalencia ya existe.')).toBeInTheDocument()
   })
 
   it('VALIDATION_ERROR del servidor se pinta en su campo', async () => {
@@ -115,7 +118,7 @@ describe('AliasesCard', () => {
     ])
     await userEvent.type(await screen.findByLabelText('Texto del banco'), '123')
     await userEvent.type(screen.getByLabelText('Texto de ventas'), '456')
-    await userEvent.click(screen.getByRole('button', { name: 'Crear alias' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar equivalencia' }))
     expect(await screen.findByText('Sin texto utilizable')).toBeInTheDocument()
     expect(screen.getByLabelText('Texto de ventas')).toHaveAttribute('aria-invalid', 'true')
   })
@@ -131,14 +134,14 @@ describe('AliasesCard', () => {
         return new HttpResponse(null, { status: 204 })
       }),
     ])
-    const btn = await screen.findByRole('button', { name: 'Eliminar alias BANCO 1 ↔ VENTA 1' })
+    const btn = await screen.findByRole('button', { name: 'Eliminar equivalencia BANCO 1 ↔ VENTA 1' })
     await userEvent.click(btn)
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: /Eliminar alias/ })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: /Eliminar equivalencia/ })).toHaveFocus())
     expect(deleted).toBe(false)
-    await userEvent.click(screen.getByRole('button', { name: /Eliminar alias/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Eliminar equivalencia/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
-    expect(await screen.findByText('Aún no hay alias.')).toBeInTheDocument()
+    expect(await screen.findByText('Aún no hay equivalencias.')).toBeInTheDocument()
     expect(deleted).toBe(true)
   })
 
@@ -147,8 +150,36 @@ describe('AliasesCard', () => {
       http.get('*/api/v1/aliases', () => HttpResponse.json({ data: { items: [mk(1)], nextCursor: null } })),
       http.delete('*/api/v1/aliases/a1', () => err('NOT_FOUND', 'El alias no existe', 404)),
     ])
-    await userEvent.click(await screen.findByRole('button', { name: /Eliminar alias/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Eliminar equivalencia/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
     expect(await screen.findByText(/ya no existe/)).toBeInTheDocument()
+  })
+
+  it('vacío con búsqueda: borrar búsqueda devuelve el foco', async () => {
+    setup('reviewer', [http.get('*/api/v1/aliases', () => HttpResponse.json({ data: { items: [], nextCursor: null } }))])
+    await userEvent.type(await screen.findByLabelText('Buscar equivalencia'), 'zzz')
+    await userEvent.click(await screen.findByRole('button', { name: 'Borrar búsqueda' }))
+    expect(screen.getByLabelText('Buscar equivalencia')).toHaveValue('')
+    expect(screen.getByLabelText('Buscar equivalencia')).toHaveFocus()
+  })
+
+  it('error al cargar muestra Reintentar', async () => {
+    let fail = true
+    setup('reviewer', [
+      http.get('*/api/v1/aliases', () =>
+        fail ? err('INTERNAL', 'boom', 500) : HttpResponse.json({ data: { items: [mk(1)], nextCursor: null } }),
+      ),
+    ])
+    expect(await screen.findByText('No se pudieron cargar las equivalencias')).toBeInTheDocument()
+    fail = false
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('BANCO 1 ↔ VENTA 1')).toBeInTheDocument()
+  })
+
+  it('el vacío explica cómo aparecen y la confirmación explica la consecuencia', async () => {
+    setup('owner', [http.get('*/api/v1/aliases', () => HttpResponse.json({ data: { items: [mk(1)], nextCursor: null } }))])
+    await userEvent.click(await screen.findByRole('button', { name: /Eliminar equivalencia/ }))
+    expect(screen.getByText(/Dejará de usarse en las próximas conciliaciones/)).toBeInTheDocument()
+    expect(screen.getByText('En uso')).toBeInTheDocument()
   })
 })

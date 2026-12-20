@@ -61,6 +61,9 @@ export function usePeriods(params: PeriodListParams = {}) {
   return useQuery({
     queryKey: reviewKeys.periods(params),
     queryFn: () => api.get<Page<Period>>('/periods', { ...params }),
+    // Mientras un mes se cierra o se borra, la lista se actualiza sola.
+    refetchInterval: (query) =>
+      query.state.data?.items.some((p) => p.status === 'closing' || p.status === 'purging') ? 5000 : false,
   })
 }
 
