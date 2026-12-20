@@ -3,7 +3,7 @@
 Fuente de verdad del diseño de la interfaz. Si el código y este documento no coinciden, se corrige uno de
 los dos en el mismo PR. Todo cambio de color, letra o componente se anota en el [registro](#registro-de-decisiones).
 
-**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado) menú, cabecera y acceso (R2) e Inicio (R3); pantallas pendientes R4 a R7. Las fases están en `docs/PLAN.md`.
+**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado) menú, cabecera y acceso (R2), Inicio (R3) y Subir archivos (R4); pantallas pendientes R5 a R7. Las fases están en `docs/PLAN.md`.
 
 ## 1. Para quién y principios
 
@@ -148,6 +148,12 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 - **Cifra con color:** icono, etiqueta y número; en 0 se ve neutra. En móvil el número va debajo de la etiqueta.
 - **Desglose:** `<details>` plegado al final de la pantalla para lo avanzado.
 
+- **Pasos:** lista numerada con el paso actual en azul y los terminados con icono de check. Todo en una página.
+- **Zona para arrastrar:** borde discontinuo, botón «Elegir archivo» y formatos admitidos. Comprueba el archivo antes de
+  enviarlo y explica los rechazos debajo.
+- **Opción con ayuda:** radio dentro de un recuadro pulsable, con una frase de ayuda. Sin valor por defecto si
+  equivocarse tiene consecuencias.
+
 - **Logotipo:** `Logo.tsx`, baldosa con dos barras iguales desplazadas (dos movimientos que cuadran) y el nombre.
   Variante `light` sobre fondo claro y `dark` en el menú. El icono de la pestaña usa el mismo símbolo.
 - **Menú y cabecera:** menú fijo desde 768 px; por debajo, panel lateral con nombre y rol al pie. El primer
@@ -225,3 +231,4 @@ Español claro, de tú, en frases cortas.
 | 2026-12-19 | Logotipo de dos barras desplazadas | Simple, legible en pequeño y representa dos movimientos que cuadran |
 | 2026-12-19 | Los archivos con error no bloquean «Tu siguiente paso» si la fuente ya tiene uno correcto | El aviso quedaría fijo 7 días aunque ya se hubiera resuelto |
 | 2026-12-19 | El selector dice «Mes» y muestra «Noviembre de 2026» | Más claro que «Período» y «2026-11» |
+| 2026-12-19 | Al subir hay que elegir «Banco» o «Ventas»; no hay valor por defecto | Subir un archivo como si fuera del otro tipo era un error fácil de cometer |

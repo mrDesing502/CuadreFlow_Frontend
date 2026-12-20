@@ -4,7 +4,7 @@ import { ALERT_SEVERITY, MATCH_STATUS, type StatusStyle } from '@/components/sta
 import type { AlertSeverity, MatchStatus, PeriodCounters } from '@/lib/api-types'
 import { cn } from 'cn'
 import { SEVERITIES, SEVERITY_LABELS } from '../period-utils'
-import { TONE_ICON, TONE_TEXT } from './tone-classes'
+import { TONE_ICON, TONE_TEXT } from '@/components/tone-classes'
 
 const MATCH_LABELS: Record<MatchStatus, string> = {
   auto: 'Automáticos',
