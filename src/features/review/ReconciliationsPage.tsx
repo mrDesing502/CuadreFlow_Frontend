@@ -45,7 +45,7 @@ export function ReconciliationsPage() {
   if (!periodId) {
     body = (
       <Empty title="Aún no hay un período seleccionado.">
-        Elige un período en el <Link to="/" className="underline">Tablero</Link> para ver sus conciliaciones.
+        Elige un período en <Link to="/" className="underline">Inicio</Link> para ver sus conciliaciones.
       </Empty>
     )
   } else if (period.isPending) {
@@ -101,7 +101,7 @@ export function ReconciliationsPage() {
   return (
     <section className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Conciliaciones</h1>
+        <h1 className="text-2xl font-semibold">Revisar cruces</h1>
         {periodItems.length > 0 && <PeriodSelector periods={periodItems} className="w-full sm:w-64" />}
       </div>
       {periodId && <RunReconciliationButton periodId={periodId} />}

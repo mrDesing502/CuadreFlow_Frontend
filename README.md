@@ -115,41 +115,41 @@ Genera en `demo-data/demo/` (ignorada por Git): `banco.csv`, `ventas.xlsx` y `gr
 ## 3. Iniciar sesión y cargar los archivos
 
 1. Abre http://localhost:5173 e inicia sesión (campos Correo y Contraseña, botón **Entrar**).
-2. Ve a **Cargar** (`/cargar`).
+2. Ve a **Subir archivos** (`/cargar`).
 3. Fuente **Banco**, período `2026-11`, archivo `banco.csv`. Tras la vista previa elige la **Plantilla** (por ejemplo «Banco genérico CSV — débito/crédito»; si se detecta, viene preseleccionada) o, si ninguna encaja, define el mapeo de columnas y pulsa **Guardar plantilla** (solo owner). Pulsa **Importar** y espera el estado del job.
 4. Repite con la fuente **Ventas**, el mismo período y `ventas.xlsx` (plantilla «Ventas genérico XLSX»). Cada carga termina en «Estado: Completado» con el conteo de filas insertadas.
 
 ## 4. Conciliar
 
-Con ambas cargas completadas, en **Tablero** (`/`) o **Conciliaciones** (`/conciliaciones`) elige el período y pulsa **Conciliar** (**Volver a conciliar** si ya hay una corrida). Espera «Conciliación terminada.»; el worker debe estar corriendo. Con 400 ventas tarda unos segundos.
+Con ambas cargas completadas, en **Inicio** (`/`) o **Revisar cruces** (`/conciliaciones`) elige el período y pulsa **Conciliar** (**Volver a conciliar** si ya hay una corrida). Espera «Conciliación terminada.»; el worker debe estar corriendo. Con 400 ventas tarda unos segundos.
 
 ## 5. Revisar
 
-- **Tablero** (`/`): elige el período `2026-11`; verás el % conciliado, conteo por estado y alertas por tipo.
-- **Conciliaciones** (`/conciliaciones`): tabla con filtros Estado, Pase, Score mínimo, Score máximo y Orden. Pulsa una fila para abrir el detalle (desglose del score y transacciones de banco y ventas). Ahí, **Confirmar** o **Rechazar** (motivo opcional, luego **Confirmar rechazo**); solo el owner.
-- **Alertas** (`/alertas`): resumen por tipo y tabla con motivo, severidad y monto; filtros por tipo y severidad (también desde las severidades del Tablero) y «Ver emparejamiento».
-- **Pendientes** (`/pendientes`): movimientos sin emparejar; busca, elige de uno a cinco de banco y de ventas y pulsa **Emparejar**. En el detalle de un match, **Re-emparejar** cambia sus transacciones. Solo el owner; el reviewer ve la lista en solo lectura.
+- **Inicio** (`/`): elige el período `2026-11`; verás el % conciliado, conteo por estado y alertas por tipo.
+- **Revisar cruces** (`/conciliaciones`): tabla con filtros Estado, Pase, Score mínimo, Score máximo y Orden. Pulsa una fila para abrir el detalle (desglose del score y transacciones de banco y ventas). Ahí, **Confirmar** o **Rechazar** (motivo opcional, luego **Confirmar rechazo**); solo el owner.
+- **Alertas** (`/alertas`): resumen por tipo y tabla con motivo, severidad y monto; filtros por tipo y severidad (también desde las severidades de Inicio) y «Ver emparejamiento».
+- **Sin pareja** (`/pendientes`): movimientos sin emparejar; busca, elige de uno a cinco de banco y de ventas y pulsa **Emparejar**. En el detalle de un match, **Re-emparejar** cambia sus transacciones. Solo el owner; el reviewer ve la lista en solo lectura.
 - **Ajustes** (`/ajustes`): cuenta, configuración de la conciliación (tolerancias, umbrales, severidad, comisiones, retención), plantillas y alias. Los cambios se aplican en la próxima conciliación.
 
 ## 6. Exportar
 
-En **Conciliaciones**, usa **Exportar Excel** y **Exportar PDF**; al terminar aparece **Descargar Excel** / **Descargar PDF**. Los archivos caducan en el servidor (`EXPORT_TTL_HOURS`, 1 h por defecto).
+En **Revisar cruces**, usa **Exportar Excel** y **Exportar PDF**; al terminar aparece **Descargar Excel** / **Descargar PDF**. Los archivos caducan en el servidor (`EXPORT_TTL_HOURS`, 1 h por defecto).
 
 ## 7. Cerrar y reabrir el período
 
-En **Períodos** (`/periodos`), solo owner: **Cerrar período** y luego **Confirmar cierre**. Con el período cerrado, el detalle de un match ya no ofrece Confirmar/Rechazar y la conciliación queda bloqueada («El período no está abierto.»). Al cerrar, el backend crea el período siguiente con los pendientes arrastrados. Para volver a abrirlo, **Reabrir**, escribe el motivo y pulsa **Reabrir período**.
+En **Meses** (`/periodos`), solo owner: **Cerrar período** y luego **Confirmar cierre**. Con el período cerrado, el detalle de un match ya no ofrece Confirmar/Rechazar y la conciliación queda bloqueada («El período no está abierto.»). Al cerrar, el backend crea el período siguiente con los pendientes arrastrados. Para volver a abrirlo, **Reabrir**, escribe el motivo y pulsa **Reabrir período**.
 
 # Rutas y roles
 
 | Ruta              | Pantalla         | Owner | Reviewer                    |
 | ----------------- | ---------------- | ----- | --------------------------- |
 | `/login`          | Iniciar sesión   | Sí    | Sí                          |
-| `/`               | Tablero          | Sí    | Sí                          |
-| `/cargar`         | Cargar           | Sí    | Sí (no guarda plantillas)   |
-| `/conciliaciones` | Conciliaciones   | Sí    | Solo lectura y exportar     |
+| `/`               | Inicio           | Sí    | Sí                          |
+| `/cargar`         | Subir archivos   | Sí    | Sí (no guarda plantillas)   |
+| `/conciliaciones` | Revisar cruces   | Sí    | Solo lectura y exportar     |
 | `/alertas`        | Alertas          | Sí    | Sí                          |
-| `/pendientes`     | Pendientes       | Sí    | Solo lectura                |
-| `/periodos`       | Períodos         | Sí    | Solo lectura                |
+| `/pendientes`     | Sin pareja       | Sí    | Solo lectura                |
+| `/periodos`       | Meses            | Sí    | Solo lectura                |
 | `/ajustes`        | Ajustes          | Sí    | Solo lectura                |
 
 En `/ajustes` solo el owner puede cambiar la configuración, los alias y las plantillas del negocio; las plantillas de sistema no se editan. El Tablero es el primer enlace de la barra lateral. Las acciones de edición usan `canEdit(role)`; el servidor valida de nuevo.

@@ -3,7 +3,7 @@
 Fuente de verdad del diseño de la interfaz. Si el código y este documento no coinciden, se corrige uno de
 los dos en el mismo PR. Todo cambio de color, letra o componente se anota en el [registro](#registro-de-decisiones).
 
-**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado); pantallas pendientes R2 a R7. Las fases están en `docs/PLAN.md`.
+**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado) y menú, cabecera y acceso (R2); pantallas pendientes R3 a R7. Las fases están en `docs/PLAN.md`.
 
 ## 1. Para quién y principios
 
@@ -143,6 +143,11 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 - **Carga:** siluetas del mismo tamaño que el contenido final, para que nada salte.
 - **Confirmación:** antes de cerrar un mes, borrar o rechazar, se explica la consecuencia.
 
+- **Logotipo:** `Logo.tsx`, baldosa con dos barras iguales desplazadas (dos movimientos que cuadran) y el nombre.
+  Variante `light` sobre fondo claro y `dark` en el menú. El icono de la pestaña usa el mismo símbolo.
+- **Menú y cabecera:** menú fijo desde 768 px; por debajo, panel lateral con nombre y rol al pie. El primer
+  elemento al tabular es «Saltar al contenido».
+
 ## 6. Pantallas
 
 | Pantalla | Cómo va | Qué hacer |
@@ -207,3 +212,4 @@ Español claro, de tú, en frases cortas.
 | 2026-12-19 | Sin modo oscuro por ahora | Hoy no se puede activar; se evita mantener dos paletas |
 | 2026-12-19 | Se mantiene Geist y no se añaden librerías | Es legible, ya está instalada y no aumenta el peso |
 | 2026-12-19 | `icon-sm` de botón también a 44 px; `text-xs` redefinido a 13 px | Nada puede bajar de 13 px ni de 44 px de alto táctil |
+| 2026-12-19 | Logotipo de dos barras desplazadas | Simple, legible en pequeño y representa dos movimientos que cuadran |

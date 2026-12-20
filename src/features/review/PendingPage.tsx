@@ -135,7 +135,7 @@ export function PendingPage() {
   } else if (!periodId) {
     body = (
       <Empty title="Aún no hay un período seleccionado.">
-        Elige un período en el <Link to="/" className="underline">Tablero</Link>.
+        Elige un período en <Link to="/" className="underline">Inicio</Link>.
       </Empty>
     )
   } else if (period.isPending) {
@@ -151,14 +151,14 @@ export function PendingPage() {
     body = (
       <Empty title="Este período aún no tiene una conciliación.">
         Carga los archivos y ejecuta la conciliación.{' '}
-        <Link to="/conciliaciones" className="underline">Ir a conciliaciones</Link>
+        <Link to="/conciliaciones" className="underline">Ir a Revisar cruces</Link>
       </Empty>
     )
   } else if (!reconciliationId) {
     body = (
       <Empty title="La conciliación aún no tiene una corrida activa.">
         {rec.runInProgress ? 'Hay una corrida en curso; los pendientes aparecerán cuando termine.' : 'Ejecuta la conciliación para ver los pendientes.'}{' '}
-        <Link to="/conciliaciones" className="underline">Ir a conciliaciones</Link>
+        <Link to="/conciliaciones" className="underline">Ir a Revisar cruces</Link>
       </Empty>
     )
   } else {
@@ -184,7 +184,7 @@ export function PendingPage() {
   return (
     <section className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Pendientes</h1>
+        <h1 className="text-2xl font-semibold">Sin pareja</h1>
         {periodItems.length > 0 && <PeriodSelector periods={periodItems} className="w-full sm:w-64" />}
       </div>
       {body}

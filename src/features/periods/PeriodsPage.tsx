@@ -258,7 +258,7 @@ export function PeriodsPage() {
 
   return (
     <section className="grid gap-4">
-      <h1 className="text-2xl font-semibold">Períodos</h1>
+      <h1 className="text-2xl font-semibold">Meses</h1>
       {!editable && me.data && (
         <p className="text-sm text-muted-foreground">Solo el propietario puede cerrar o reabrir períodos.</p>
       )}

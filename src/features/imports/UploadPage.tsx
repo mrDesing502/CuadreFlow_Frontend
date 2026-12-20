@@ -112,7 +112,7 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
   if (started) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-semibold outline-none">Cargar</h1>
+        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-semibold outline-none">Subir archivos</h1>
         <JobStatus jobId={started.jobId} importId={started.importId} onReset={onReset} />
       </div>
     )
@@ -120,7 +120,7 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
 
   return (
     <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-5">
-      <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-semibold outline-none">Cargar</h1>
+      <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-semibold outline-none">Subir archivos</h1>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">

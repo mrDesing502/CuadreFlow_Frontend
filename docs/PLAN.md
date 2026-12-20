@@ -65,7 +65,7 @@ Requiere backend nuevo: F9.1 y F9.2 se hacen en `../CuadreFlow_Backend` (rama y 
 Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguiente. No cambian backend, datos, permisos, rutas ni funciones; sin librerías nuevas. Los textos que cambien se actualizan también en las pruebas.
 - [x] R1.1 `DESIGN.md` con colores, letra, espacios, componentes, textos y reglas de uso
 - [x] R1.2 Base: tokens en `src/index.css`, botones, etiqueta de estado, tarjetas y campos
-- [ ] R2 Menú con color y logotipo simple, cabecera y acceso
+- [x] R2 Menú con color y logotipo simple, cabecera y acceso
 - [ ] R3 Inicio: barra de avance, «Tu siguiente paso» y cifras con color; desglose debajo
 - [ ] R4 Subir archivos: tres pasos, zona para arrastrar y errores con solución
 - [ ] R5 Revisar cruces, Alertas y Sin pareja: estados con color e icono; tarjetas en móvil
@@ -110,3 +110,4 @@ Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguient
 - 2026-12-19: F10.5 a medias. Frontend: PR #9 (`dev` a `main`) fusionado y release `v0.1.0`; `package.json` sigue en `0.0.0`, subirlo a `0.1.0` en el próximo PR. Backend: PR #12 fusionado en `dev`; falta comprobar o abrir su PR de `dev` a `main`. Publicación en pausa por decisión del usuario (sin presupuesto): no retomarla hasta que lo pida.
 - 2026-12-19: rediseño aprobado por el usuario; las reglas están en `DESIGN.md`. El plan se aprobó sin comentarios, así que se aplican las opciones recomendadas: marca azul, nombres nuevos del menú y sin modo oscuro. Rama `feat/r1-diseno-base`. Siguiente: R1.2.
 - 2026-12-19: R1.2 hecha. Tokens hex y estados en `src/index.css` (solo claro; se conserva `@custom-variant dark`), botones/campos de 44 px, foco con anillo sólido de 2 px, `NativeSelect`/`Textarea`/`StatusBadge` (+ `status.ts`) nuevos y `field-styles.ts` compartido. Quedan los `Badge` de las pantallas (R5/R6) y el menú (R2). Tamaños de botón sin uso eliminados (`xs`, `lg`, `icon-xs`, `icon-lg`); `icon-sm` se mantiene (lo usa `sheet.tsx`) a 44 px.
+- 2026-12-19: R2 hecha en la rama `feat/r2-menu-acceso` (sale de `feat/r1-diseno-base`; fusionar antes el PR #11). `Logo.tsx` y favicon propios, menú oscuro fijo, panel móvil con nombre y rol, enlace «Saltar al contenido» y acceso con frase explicativa. Nombres nuevos en menú, títulos, enlaces y README; versión `0.1.0`. Pendiente para R3: el botón «Revisar conciliaciones» de Inicio. Las palabras «período» y «conciliación» en el cuerpo de las pantallas se revisan en R3 a R6. Siguiente: R3.
