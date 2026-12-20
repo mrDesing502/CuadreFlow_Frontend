@@ -240,7 +240,7 @@ describe('ReconciliationsPage', () => {
     )
     setup()
     expect(await screen.findAllByTestId('match-row')).toHaveLength(1)
-    await userEvent.setup().selectOptions(screen.getByLabelText('Período'), 'p2')
+    await userEvent.setup().selectOptions(screen.getByLabelText('Mes'), 'p2')
     await waitFor(() => expect(screen.getAllByTestId('match-row')).toHaveLength(2))
     expect(useReviewStore.getState().selectedPeriodId).toBe('p2')
   })

@@ -1,6 +1,6 @@
 import { useEffect, useId } from 'react'
 import type { Period } from '@/lib/api-types'
-import { PERIOD_STATUS_LABELS, sortPeriods } from '../period-utils'
+import { formatPeriodKey, PERIOD_STATUS_LABELS, sortPeriods } from '../period-utils'
 import { useReviewStore } from '../store'
 import { NativeSelect } from '@/components/ui/native-select'
 
@@ -9,7 +9,7 @@ interface Props {
   className?: string
 }
 
-/** Selector de período; escribe en el store y preselecciona el más reciente si no hay uno válido. */
+/** Selector de mes; escribe en el store y preselecciona el más reciente si no hay uno válido. */
 export function PeriodSelector({ periods, className }: Props) {
   const id = useId()
   const selectedId = useReviewStore((s) => s.selectedPeriodId)
@@ -24,7 +24,7 @@ export function PeriodSelector({ periods, className }: Props) {
   return (
     <div className={className}>
       <label htmlFor={id} className="mb-1 block text-sm font-medium">
-        Período
+        Mes
       </label>
       <NativeSelect
         id={id}
@@ -33,7 +33,7 @@ export function PeriodSelector({ periods, className }: Props) {
       >
         {sorted.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.key} · {PERIOD_STATUS_LABELS[p.status] ?? p.status}
+            {formatPeriodKey(p.key)} · {PERIOD_STATUS_LABELS[p.status] ?? p.status}
           </option>
         ))}
       </NativeSelect>

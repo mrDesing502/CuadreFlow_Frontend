@@ -66,7 +66,10 @@ Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguient
 - [x] R1.1 `DESIGN.md` con colores, letra, espacios, componentes, textos y reglas de uso
 - [x] R1.2 Base: tokens en `src/index.css`, botones, etiqueta de estado, tarjetas y campos
 - [x] R2 Menú con color y logotipo simple, cabecera y acceso
-- [ ] R3 Inicio: barra de avance, «Tu siguiente paso» y cifras con color; desglose debajo
+- [x] R3 Inicio: barra de avance, «Tu siguiente paso» y cifras con color; desglose debajo
+  - [x] R3.1 Regla de «Tu siguiente paso» (`next-step.ts`, por rol y estado del mes) con pruebas, y selector «Mes»
+  - [x] R3.2 Pantalla: avance y monto, siguiente paso, cifras con color y desglose debajo
+  - [x] R3.3 E2E y revisión visual a 390, 834 y 1512 px; `DESIGN.md` al día
 - [ ] R4 Subir archivos: tres pasos, zona para arrastrar y errores con solución
 - [ ] R5 Revisar cruces, Alertas y Sin pareja: estados con color e icono; tarjetas en móvil
 - [ ] R6 Meses y Ajustes: mismo estilo y ayuda breve en cada opción difícil
@@ -111,3 +114,4 @@ Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguient
 - 2026-12-19: rediseño aprobado por el usuario; las reglas están en `DESIGN.md`. El plan se aprobó sin comentarios, así que se aplican las opciones recomendadas: marca azul, nombres nuevos del menú y sin modo oscuro. Rama `feat/r1-diseno-base`. Siguiente: R1.2.
 - 2026-12-19: R1.2 hecha. Tokens hex y estados en `src/index.css` (solo claro; se conserva `@custom-variant dark`), botones/campos de 44 px, foco con anillo sólido de 2 px, `NativeSelect`/`Textarea`/`StatusBadge` (+ `status.ts`) nuevos y `field-styles.ts` compartido. Quedan los `Badge` de las pantallas (R5/R6) y el menú (R2). Tamaños de botón sin uso eliminados (`xs`, `lg`, `icon-xs`, `icon-lg`); `icon-sm` se mantiene (lo usa `sheet.tsx`) a 44 px.
 - 2026-12-19: R2 hecha en la rama `feat/r2-menu-acceso` (sale de `feat/r1-diseno-base`; fusionar antes el PR #11). `Logo.tsx` y favicon propios, menú oscuro fijo, panel móvil con nombre y rol, enlace «Saltar al contenido» y acceso con frase explicativa. Nombres nuevos en menú, títulos, enlaces y README; versión `0.1.0`. Pendiente para R3: el botón «Revisar conciliaciones» de Inicio. Las palabras «período» y «conciliación» en el cuerpo de las pantallas se revisan en R3 a R6. Siguiente: R3.
+- 2026-12-19: R3 hecha en la rama `feat/r3-inicio` (desde `dev`, con R1 y R2 ya fusionadas). Regla en `features/review/next-step.ts`; pantalla en `components/PeriodOverview.tsx` y sus tarjetas. `usePeriod(id, { poll: true })` sondea cada 5 s mientras hay trabajo en curso. Solo hay un `RunReconciliationButton` a la vez y no debe desmontarse mientras concilia (perdería progreso y error). El selector «Mes» ya se aplica en Revisar cruces, Alertas y Sin pareja; los demás textos con «período» se cambian en R4 a R6. Los E2E visuales cubren también 834 px. Siguiente: R4.

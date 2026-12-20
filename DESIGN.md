@@ -3,7 +3,7 @@
 Fuente de verdad del diseño de la interfaz. Si el código y este documento no coinciden, se corrige uno de
 los dos en el mismo PR. Todo cambio de color, letra o componente se anota en el [registro](#registro-de-decisiones).
 
-**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado) y menú, cabecera y acceso (R2); pantallas pendientes R3 a R7. Las fases están en `docs/PLAN.md`.
+**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado) menú, cabecera y acceso (R2) e Inicio (R3); pantallas pendientes R4 a R7. Las fases están en `docs/PLAN.md`.
 
 ## 1. Para quién y principios
 
@@ -143,6 +143,11 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 - **Carga:** siluetas del mismo tamaño que el contenido final, para que nada salte.
 - **Confirmación:** antes de cerrar un mes, borrar o rechazar, se explica la consecuencia.
 
+- **Barra de avance:** tramos listos, por revisar y rechazados, siempre con leyenda de icono y texto.
+- **Siguiente paso:** recuadro con el color y el icono de su estado y, si hay algo que hacer, una sola acción.
+- **Cifra con color:** icono, etiqueta y número; en 0 se ve neutra. En móvil el número va debajo de la etiqueta.
+- **Desglose:** `<details>` plegado al final de la pantalla para lo avanzado.
+
 - **Logotipo:** `Logo.tsx`, baldosa con dos barras iguales desplazadas (dos movimientos que cuadran) y el nombre.
   Variante `light` sobre fondo claro y `dark` en el menú. El icono de la pestaña usa el mismo símbolo.
 - **Menú y cabecera:** menú fijo desde 768 px; por debajo, panel lateral con nombre y rol al pie. El primer
@@ -164,14 +169,19 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 Orden de «Tu siguiente paso»; se muestra solo el primero que aplique:
 
 1. No hay archivos: subirlos.
-2. Hay importaciones con error: corregirlas.
+2. Una fuente solo tiene archivos con error: volver a subirlo. Si esa fuente ya tiene un archivo correcto, el error
+   es un aviso aparte que no bloquea (el servidor conserva los fallidos 7 días).
 3. Faltan datos de banco o de ventas: subir los que faltan.
 4. Falta conciliar o está desactualizado: conciliar.
 5. Hay sugeridos: revisarlos.
 6. Hay alertas abiertas: verlas.
 7. Todo está en orden: cerrar el mes.
 
-El revisor tiene permisos limitados: solo ve pasos que pueda hacer (`canEdit`).
+Mientras se leen archivos, se concilia o se cierra el mes, la tarjeta lo dice y la pantalla se actualiza sola. Si el
+mes está cerrado, también lo indica.
+
+El revisor puede subir archivos y conciliar, pero no confirmar cruces ni cerrar el mes: solo ve pasos que pueda
+hacer (`canEdit`) y, si algo depende del propietario, se le explica.
 
 ## 7. Textos
 
@@ -213,3 +223,5 @@ Español claro, de tú, en frases cortas.
 | 2026-12-19 | Se mantiene Geist y no se añaden librerías | Es legible, ya está instalada y no aumenta el peso |
 | 2026-12-19 | `icon-sm` de botón también a 44 px; `text-xs` redefinido a 13 px | Nada puede bajar de 13 px ni de 44 px de alto táctil |
 | 2026-12-19 | Logotipo de dos barras desplazadas | Simple, legible en pequeño y representa dos movimientos que cuadran |
+| 2026-12-19 | Los archivos con error no bloquean «Tu siguiente paso» si la fuente ya tiene uno correcto | El aviso quedaría fijo 7 días aunque ya se hubiera resuelto |
+| 2026-12-19 | El selector dice «Mes» y muestra «Noviembre de 2026» | Más claro que «Período» y «2026-11» |
