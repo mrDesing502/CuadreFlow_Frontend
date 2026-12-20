@@ -12,5 +12,5 @@ export function useMediaQuery(query: string): boolean {
   )
 }
 
-/** Por debajo de 768 px las tablas se muestran como tarjetas (mismo corte que el menú). */
-export const useIsMobile = () => useMediaQuery('(max-width: 767.98px)')
+/** Por debajo de 1024 px (con el menú fijo, una tableta deja ~530 px) las tablas se muestran como tarjetas. */
+export const useTableAsCards = () => useMediaQuery('(max-width: 1023.98px)')

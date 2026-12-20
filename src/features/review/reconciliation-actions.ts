@@ -37,10 +37,10 @@ export function useRunReconciliation() {
 }
 
 const MESSAGES: Record<string, string> = {
-  PERIOD_CLOSED: 'El período está cerrado: no se puede conciliar.',
-  INVALID_STATE: 'Hace falta al menos un archivo de banco y uno de ventas ya procesados en el período.',
-  CONFLICT: 'Ya hay una conciliación en curso para este período.',
-  NOT_FOUND: 'No se encontró el período o la conciliación.',
+  PERIOD_CLOSED: 'El mes está cerrado: no se puede conciliar.',
+  INVALID_STATE: 'Hace falta al menos un archivo de banco y uno de ventas ya procesados en el mes.',
+  CONFLICT: 'Ya hay una conciliación en curso para este mes.',
+  NOT_FOUND: 'No se encontró el mes o la conciliación.',
   SERVICE_UNAVAILABLE: 'El servicio de conciliación no está disponible por ahora. Inténtalo más tarde.',
   VALIDATION_ERROR: 'La solicitud no es válida.',
   UNAUTHORIZED: 'Tu sesión expiró. Inicia sesión de nuevo.',

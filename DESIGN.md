@@ -3,7 +3,7 @@
 Fuente de verdad del diseño de la interfaz. Si el código y este documento no coinciden, se corrige uno de
 los dos en el mismo PR. Todo cambio de color, letra o componente se anota en el [registro](#registro-de-decisiones).
 
-**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado) menú, cabecera y acceso (R2), Inicio (R3) y Subir archivos (R4); pantallas pendientes R5 a R7. Las fases están en `docs/PLAN.md`.
+**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado), menú, cabecera y acceso (R2), Inicio (R3), Subir archivos (R4) y Revisar cruces, Alertas, Sin pareja y detalle del cruce (R5); pendientes R6 y R7. Las fases están en `docs/PLAN.md`.
 
 ## 1. Para quién y principios
 
@@ -156,6 +156,13 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 
 - **Logotipo:** `Logo.tsx`, baldosa con dos barras iguales desplazadas (dos movimientos que cuadran) y el nombre.
   Variante `light` sobre fondo claro y `dark` en el menú. El icono de la pestaña usa el mismo símbolo.
+- **Estado vacío (`EmptyState`):** icono, frase y botón con el siguiente paso; lo usan cruces, alertas y sin pareja.
+- **Aviso de situación (`StatusNote`):** recuadro con el color, icono y título del estado (mes cerrado, solo lectura, faltan cruces).
+- **Tablas como tarjetas:** por debajo de 1024 px (`useTableAsCards`) las tablas de cruces y alertas pasan a tarjetas. La de
+  cruces oculta Días y Referencia banco bajo 1280 px.
+- **Filtro por cifra:** las cifras de severidad son botones con `aria-pressed`; pulsar una filtra y pulsarla otra vez quita el filtro.
+- **Resumen fijo abajo:** en Sin pareja y en el selector del panel, barra pegada abajo con el mensaje, totales y acción; el
+  contenedor lleva `scroll-padding` para que no tape el elemento enfocado. En el detalle del cruce, las acciones también quedan fijas.
 - **Menú y cabecera:** menú fijo desde 768 px; por debajo, panel lateral con nombre y rol al pie. El primer
   elemento al tabular es «Saltar al contenido».
 
@@ -203,6 +210,8 @@ Español claro, de tú, en frases cortas.
 | Períodos | Meses |
 | Ajustes | Ajustes |
 
+- Vocabulario de revisión: «cruce» (banco + ventas emparejados), «mes», «movimiento», «coincidencia» de 0 a 100 («60 de 100»)
+  y «cómo se encontró» con los nombres de `PASS_LABELS`.
 - Las rutas (`/cargar`, `/conciliaciones`…) no cambian.
 - El mismo nombre en el menú, el título de la página y los enlaces.
 - Los errores dicen qué pasó y cómo resolverlo: «El archivo pesa demasiado. Divídelo en dos y súbelos por separado».
@@ -232,3 +241,6 @@ Español claro, de tú, en frases cortas.
 | 2026-12-19 | Los archivos con error no bloquean «Tu siguiente paso» si la fuente ya tiene uno correcto | El aviso quedaría fijo 7 días aunque ya se hubiera resuelto |
 | 2026-12-19 | El selector dice «Mes» y muestra «Noviembre de 2026» | Más claro que «Período» y «2026-11» |
 | 2026-12-19 | Al subir hay que elegir «Banco» o «Ventas»; no hay valor por defecto | Subir un archivo como si fuera del otro tipo era un error fácil de cometer |
+| 2026-12-19 | Las tablas de cruces y alertas pasan a tarjetas bajo 1024 px | Con el menú fijo, a 834 px no caben sin cortar montos ni motivos |
+| 2026-12-19 | Resumen fijo abajo con `scroll-padding` | Acción siempre a mano sin tapar el elemento enfocado |
+| 2026-12-19 | La tabla de cruces oculta columnas según el ancho | Que no haga falta desplazarse; todo sigue en el detalle |

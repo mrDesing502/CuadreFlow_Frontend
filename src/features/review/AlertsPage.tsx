@@ -1,27 +1,23 @@
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { AlertType } from '@/lib/api-types'
+import { EmptyState } from '@/components/EmptyState'
+import { StatusNote } from '@/components/StatusNote'
+import { ALERT_SEVERITY } from '@/components/status'
+import type { AlertSeverity, AlertType } from '@/lib/api-types'
+import { CalendarX, CircleCheck, FilterX, GitCompareArrows, SearchX, Upload } from 'lucide-react'
 import { useAlerts, usePeriod, usePeriods } from './api'
 import { AlertFilters } from './components/AlertFilters'
+import { AlertSeverityFilter } from './components/AlertSeverityFilter'
 import { AlertsTable } from './components/AlertsTable'
 import { alertFiltersFromParams, alertFiltersToParams } from './components/alert-filters'
 import { MatchDetailSheet } from './components/MatchDetailSheet'
 import { PeriodSelector } from './components/PeriodSelector'
 import { reviewErrorMessage } from './errors'
-import { ALERT_LABELS } from './period-utils'
+import { ALERT_LABELS, SEVERITIES } from './period-utils'
 import { useReviewStore } from './store'
-
-function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <div className="grid gap-2 rounded-lg border border-dashed p-8 text-center">
-      <p className="font-medium">{title}</p>
-      {children && <p className="text-sm text-muted-foreground">{children}</p>}
-    </div>
-  )
-}
 
 export function AlertsPage() {
   const periodId = useReviewStore((s) => s.selectedPeriodId)
@@ -42,60 +38,119 @@ export function AlertsPage() {
 
   const types = Object.keys(ALERT_LABELS) as AlertType[]
 
+  const setFilters = (f: typeof filters) => setParams(alertFiltersToParams(f), { replace: true })
+  const link = (to: string, label: string, Icon: typeof Upload) => (
+    <Link to={to} className={buttonVariants()}>
+      <Icon aria-hidden="true" className="size-4" />
+      {label}
+    </Link>
+  )
+
   let body: React.ReactNode
   if (periods.isError) {
     body = (
       <Alert variant="destructive">
-        <AlertTitle>No se pudieron cargar los períodos</AlertTitle>
-        <AlertDescription>{reviewErrorMessage(periods.error)}</AlertDescription>
+        <AlertTitle>No se pudieron cargar los meses</AlertTitle>
+        <AlertDescription className="grid gap-2">
+          {reviewErrorMessage(periods.error)}
+          <Button variant="outline" size="sm" className="w-fit" onClick={() => void periods.refetch()}>
+            Reintentar
+          </Button>
+        </AlertDescription>
       </Alert>
     )
   } else if (!periods.isPending && periodItems.length === 0) {
-    body = <Empty title="Aún no hay períodos.">Crea o carga un período para ver sus alertas.</Empty>
+    body = (
+      <EmptyState title="Aún no hay meses." icon={CalendarX} action={link('/cargar', 'Subir archivos', Upload)}>
+        Sube tus archivos para ver las alertas del mes.
+      </EmptyState>
+    )
   } else if (!periodId) {
     body = (
-      <Empty title="Aún no hay un período seleccionado.">
-        Elige un período en <Link to="/" className="underline">Inicio</Link> para ver sus alertas.
-      </Empty>
+      <EmptyState title="Aún no eliges un mes." icon={CalendarX} action={link('/', 'Ir a Inicio', CalendarX)}>
+        Elige un mes en Inicio para ver sus alertas.
+      </EmptyState>
     )
   } else if (period.isPending) {
-    body = <Skeleton className="h-48 w-full" aria-label="Cargando período" />
+    body = (
+      <div className="grid gap-6" aria-label="Cargando mes">
+        <Skeleton className="h-20 w-full rounded-xl" />
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-16 rounded-lg" />
+          ))}
+        </div>
+      </div>
+    )
   } else if (period.isError) {
     body = (
       <Alert variant="destructive">
-        <AlertTitle>No se pudo cargar el período</AlertTitle>
-        <AlertDescription>{reviewErrorMessage(period.error)}</AlertDescription>
+        <AlertTitle>No se pudo cargar el mes</AlertTitle>
+        <AlertDescription className="grid gap-2">
+          {reviewErrorMessage(period.error)}
+          <Button variant="outline" size="sm" className="w-fit" onClick={() => void period.refetch()}>
+            Reintentar
+          </Button>
+        </AlertDescription>
       </Alert>
     )
   } else {
     const alerts = period.data.counters.alerts
+    const bySeverity = period.data.counters.alertsBySeverity
     const total = types.reduce((sum, t) => sum + (alerts[t] ?? 0), 0)
+    const worst = SEVERITIES.find((s: AlertSeverity) => (bySeverity[s] ?? 0) > 0)
+    const hasFilters = Object.keys(filters).length > 0
     body = (
-      <div className="grid gap-4">
-        <p className="text-sm text-muted-foreground">
-          Total de alertas: <strong className="text-foreground">{total}</strong>
-        </p>
-        {total === 0 && <Empty title="Este período no tiene alertas." />}
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Alertas por tipo">
-          {types.map((t) => (
-            <li key={t} className="flex items-center justify-between rounded-lg border p-4">
-              <span>{ALERT_LABELS[t]}</span>
-              <span className="text-2xl font-semibold tabular-nums">{alerts[t] ?? 0}</span>
-            </li>
-          ))}
-        </ul>
+      <div className="grid gap-6">
+        {total === 0 ? (
+          <StatusNote style={{ tone: 'success', icon: CircleCheck }} title="No hay alertas abiertas">
+            Este mes no tiene nada por revisar aquí.
+          </StatusNote>
+        ) : (
+          <StatusNote
+            style={worst ? ALERT_SEVERITY[worst] : { tone: 'neutral', icon: ALERT_SEVERITY.low.icon }}
+            title={total === 1 ? 'Tienes 1 alerta abierta' : `Tienes ${total} alertas abiertas`}
+          >
+            {worst === 'critical'
+              ? 'Empieza por las críticas: son las que más pesan en tu cuadre.'
+              : 'Empieza por las más graves y baja hacia las demás.'}
+          </StatusNote>
+        )}
+        <AlertSeverityFilter
+          counts={bySeverity}
+          active={filters.severity}
+          onToggle={(severity) => setFilters({ ...filters, severity })}
+        />
+        <details className="rounded-xl border px-4 py-3">
+          <summary className="min-h-6 cursor-pointer text-sm font-medium">Alertas por tipo</summary>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Alertas por tipo">
+            {types.map((t) => (
+              <li key={t} className="flex items-center justify-between gap-2 rounded-lg border p-3">
+                <span>{ALERT_LABELS[t]}</span>
+                <span className="text-xl font-semibold tabular-nums">{alerts[t] ?? 0}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
         {!rec || !rec.activeRunId ? (
-          <Empty title="Este período aún no tiene una conciliación activa.">
+          <EmptyState
+            title="Este mes aún no tiene una conciliación activa."
+            icon={GitCompareArrows}
+            action={link('/conciliaciones', 'Ir a Revisar cruces', GitCompareArrows)}
+          >
             {rec?.runInProgress
-              ? 'Hay una corrida en curso; el detalle aparecerá cuando termine.'
-              : 'Ejecuta la conciliación para ver el detalle de las alertas.'}{' '}
-            <Link to="/conciliaciones" className="underline">Ir a Revisar cruces</Link>
-          </Empty>
+              ? 'Hay una conciliación en curso; el detalle aparecerá cuando termine.'
+              : 'Ejecuta la conciliación para ver el detalle de las alertas.'}
+          </EmptyState>
         ) : (
           <>
-            <AlertFilters filters={filters} onChange={(f) => setParams(alertFiltersToParams(f), { replace: true })} />
+            {(total > 0 || hasFilters) && <AlertFilters filters={filters} onChange={setFilters} />}
             {alertsQuery.isPending ? (
-              <Skeleton className="h-48 w-full" aria-label="Cargando alertas" />
+              <div className="grid gap-2" aria-label="Cargando alertas">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
             ) : alertsQuery.isError ? (
               <Alert variant="destructive">
                 <AlertTitle>No se pudieron cargar las alertas</AlertTitle>
@@ -107,10 +162,27 @@ export function AlertsPage() {
                 </AlertDescription>
               </Alert>
             ) : items.length === 0 ? (
-              Object.keys(filters).length > 0 ? (
-                <Empty title="No hay alertas que coincidan.">Prueba con otros filtros.</Empty>
+              hasFilters ? (
+                <EmptyState
+                  title="No hay alertas que coincidan."
+                  icon={SearchX}
+                  action={
+                    <Button variant="outline" onClick={() => setFilters({})}>
+                      <FilterX aria-hidden="true" className="size-4" />
+                      Quitar filtros
+                    </Button>
+                  }
+                >
+                  Prueba con otros filtros.
+                </EmptyState>
               ) : (
-                <Empty title="No hay alertas abiertas." />
+                <EmptyState
+                  title="Todo en orden por aquí."
+                  icon={CircleCheck}
+                  action={link('/conciliaciones', 'Ir a Revisar cruces', GitCompareArrows)}
+                >
+                  Puedes seguir con los cruces del mes.
+                </EmptyState>
               )
             ) : (
               <AlertsTable
@@ -128,7 +200,7 @@ export function AlertsPage() {
   }
 
   return (
-    <section className="grid gap-4">
+    <section className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-semibold">Alertas</h1>
         {periodItems.length > 0 && <PeriodSelector periods={periodItems} className="w-full sm:w-64" />}

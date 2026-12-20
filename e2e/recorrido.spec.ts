@@ -46,7 +46,7 @@ test('owner: cargar, conciliar y confirmar un match', async ({ page }) => {
   await uploadFile(page, 'Ventas', 'ventas.xlsx', /Ventas gen/i)
 
   await page.goto('/conciliaciones')
-  await expect(page.getByLabel('Mes')).toContainText(periodLabel(PERIOD))
+  await expect(page.getByLabel('Mes', { exact: true })).toContainText(periodLabel(PERIOD))
   await page.getByRole('button', { name: /^(Volver a )?[Cc]onciliar$/ }).click()
   await expect(page.getByText('Conciliación terminada.').first()).toBeVisible({ timeout: 60_000 })
 
@@ -55,7 +55,7 @@ test('owner: cargar, conciliar y confirmar un match', async ({ page }) => {
   const row = page.getByTestId('match-row').first()
   await expect(row).toBeVisible()
   await row.click()
-  const dialog = page.getByRole('dialog', { name: 'Detalle del emparejamiento' })
+  const dialog = page.getByRole('dialog', { name: 'Detalle del cruce' })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click()
   await expect(dialog.getByText(/ya está confirmado/i)).toBeVisible()
@@ -133,11 +133,11 @@ test('owner: tablero, alertas, pendientes, emparejar y re-emparejar', async ({ p
 
     await salesItem.getByRole('checkbox').check()
     await bankItem.getByRole('checkbox').check()
-    await expect(page.getByRole('list', { name: 'Seleccionadas de ventas' }).getByRole('listitem')).toHaveCount(1)
-    await expect(page.getByRole('list', { name: 'Seleccionadas de banco' }).getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('list', { name: 'Elegidos de ventas' }).getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('list', { name: 'Elegidos de banco' }).getByRole('listitem')).toHaveCount(1)
     await expect(page.getByLabel('Resumen de la selección')).toContainText('Diferencia')
     await page.getByRole('button', { name: 'Emparejar', exact: true }).click()
-    await expect(page.getByText('Emparejamiento creado')).toBeVisible()
+    await expect(page.getByText('Cruce creado')).toBeVisible()
 
     // Salieron de libres y bajó el conteo de alertas.
     await expect(salesList.getByText(salesText, { exact: true })).toHaveCount(0)
@@ -145,19 +145,19 @@ test('owner: tablero, alertas, pendientes, emparejar y re-emparejar', async ({ p
     await expect.poll(async () => sum((await periodCounts(api.request, PERIOD)).alerts)).toBeLessThan(totalBefore)
 
     // Abrir el match nuevo y re-emparejarlo agregando otra venta libre.
-    await page.getByRole('button', { name: 'Ver emparejamiento' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Detalle del emparejamiento' })
-    await expect(dialog.getByText('Transacciones de ventas (1)')).toBeVisible()
-    await dialog.getByRole('button', { name: 'Re-emparejar' }).click()
-    const picker = dialog.getByRole('region', { name: 'Re-emparejar' })
+    await page.getByRole('button', { name: 'Ver cruce' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Detalle del cruce' })
+    await expect(dialog.getByText('Movimientos de ventas (1)')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Cambiar movimientos' }).click()
+    const picker = dialog.getByRole('region', { name: 'Cambiar movimientos' })
     await expect(picker).toBeVisible()
     await noHorizontalOverflow(page)
     const extra = picker.getByRole('list', { name: 'Disponibles de ventas' }).getByRole('listitem').filter({ has: page.locator('input:not(:checked)') }).first()
     await extra.getByRole('checkbox').check()
-    await picker.getByRole('button', { name: 'Guardar re-emparejado' }).click()
+    await picker.getByRole('button', { name: 'Guardar cambios' }).click()
     // Se abre el match nuevo: ahora con dos ventas.
-    await expect(dialog.getByText('Transacciones de ventas (2)')).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Re-emparejar' })).toBeVisible()
+    await expect(dialog.getByText('Movimientos de ventas (2)')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Cambiar movimientos' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
   } finally {
@@ -179,9 +179,9 @@ test('reviewer: /pendientes es solo lectura', async ({ page }) => {
   await page.goto('/conciliaciones')
   await selectPeriod(page, PERIOD)
   await page.getByTestId('match-row').first().click()
-  const dialog = page.getByRole('dialog', { name: 'Detalle del emparejamiento' })
+  const dialog = page.getByRole('dialog', { name: 'Detalle del cruce' })
   await expect(dialog.getByRole('heading').first()).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Re-emparejar' })).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Cambiar movimientos' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -198,7 +198,8 @@ for (const vp of [
       await page.goto(route)
       await selectPeriod(page, PERIOD)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      if (route === '/alertas') await expect(page.getByRole('table', { name: 'Alertas abiertas' })).toBeVisible()
+      if (route === '/alertas')
+        await expect(page.getByRole(vp.width < 1024 ? 'list' : 'table', { name: 'Alertas abiertas' })).toBeVisible()
       if (route === '/pendientes') await expect(page.getByRole('list', { name: 'Disponibles de banco' })).toBeVisible()
       if (route === '/') await expect(page.getByText('Severidad de alertas')).toBeVisible()
       await noHorizontalOverflow(page)
@@ -206,10 +207,15 @@ for (const vp of [
     }
     await page.goto('/conciliaciones')
     await selectPeriod(page, PERIOD)
+    await expect(page.getByTestId('match-row').first()).toBeVisible()
+    await noHorizontalOverflow(page)
+    await page.screenshot({ path: `${SHOTS}/f9-cruces-${vp.name}.png`, fullPage: true })
     await page.getByTestId('match-row').first().click()
-    const dialog = page.getByRole('dialog', { name: 'Detalle del emparejamiento' })
-    await dialog.getByRole('button', { name: 'Re-emparejar' }).click()
-    const picker = dialog.getByRole('region', { name: 'Re-emparejar' })
+    const dialog = page.getByRole('dialog', { name: 'Detalle del cruce' })
+    await expect(dialog.getByRole('button', { name: 'Cambiar movimientos' })).toBeVisible()
+    await page.screenshot({ path: `${SHOTS}/f9-detalle-${vp.name}.png` })
+    await dialog.getByRole('button', { name: 'Cambiar movimientos' }).click()
+    const picker = dialog.getByRole('region', { name: 'Cambiar movimientos' })
     await expect(picker.getByRole('list', { name: 'Disponibles de ventas' })).toBeVisible()
     await noHorizontalOverflow(page)
     await page.screenshot({ path: `${SHOTS}/f9-panel-picker-${vp.name}.png` })
@@ -218,6 +224,27 @@ for (const vp of [
     expect(errors).toEqual([])
   })
 }
+
+test('foco en /pendientes a 390 px: la casilla enfocada no queda bajo el resumen fijo', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await login(page, 'owner')
+  await page.goto('/pendientes')
+  await selectPeriod(page, PERIOD)
+  await expect(page.getByRole('list', { name: 'Disponibles de banco' })).toBeVisible()
+  const boxes = page.getByRole('checkbox')
+  const count = Math.min(await boxes.count(), 12)
+  for (let i = 0; i < count; i++) {
+    await boxes.nth(i).focus()
+    await page.waitForTimeout(150)
+    const box = await boxes.nth(i).boundingBox()
+    const bar = await page.getByRole('group', { name: 'Resumen de la selección' }).boundingBox()
+    expect(box && bar).toBeTruthy()
+    if (!box || !bar) return
+    // La casilla debe verse y no quedar tapada por la barra fija (bajo su borde superior).
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y + 1)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+  }
+})
 
 for (const vp of [
   { name: 'movil', width: 390, height: 844 },

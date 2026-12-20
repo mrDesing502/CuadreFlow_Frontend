@@ -1,13 +1,17 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
+import { CircleCheck, CircleX, Info, Search, TriangleAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { EmptyState } from '@/components/EmptyState'
+import { StatusBadge } from '@/components/StatusBadge'
+import type { StatusTone } from '@/components/status'
 import type { ImportSource, PublicTransaction } from '@/lib/api-types'
 import { useFreeTransactions } from '../api'
 import { reviewErrorMessage } from '../errors'
 import { formatCents, formatDay } from './format'
-import { MAX_PER_SIDE, selectionTotals, validateSelection } from './transaction-selection'
+import { MAX_PER_SIDE, SAME_SET_MESSAGE, selectionTotals, validateSelection } from './transaction-selection'
 
 export interface PickerValue {
   bank: PublicTransaction[]
@@ -18,18 +22,22 @@ interface Props {
   reconciliationId: string
   value: PickerValue
   onChange: (value: PickerValue) => void
-  /** Transacciones que se ofrecen aunque no estén libres (las del match que se re-empareja). */
+  /** Movimientos que se ofrecen aunque no estén libres (los del cruce que se cambia). */
   pinned?: PickerValue
-  /** Conjunto actual del match: elegir exactamente el mismo se bloquea. */
+  /** Conjunto actual del cruce: elegir exactamente el mismo se bloquea. */
   current?: { bankTxIds: string[]; salesTxIds: string[] }
   /** `stacked` apila Banco y Ventas (panel lateral). */
   layout?: 'columns' | 'stacked'
   disabled?: boolean
+  /** Contenido entre las listas y el resumen (p. ej. la nota). */
+  extra?: ReactNode
+  /** Acción pegada al resumen (p. ej. «Emparejar»). */
+  action?: ReactNode
 }
 
 const SOURCE_TEXT: Record<ImportSource, { title: string; plural: string }> = {
-  bank: { title: 'Banco', plural: 'banco' },
-  sales: { title: 'Ventas', plural: 'ventas' },
+  bank: { title: 'Movimientos de banco', plural: 'banco' },
+  sales: { title: 'Movimientos de ventas', plural: 'ventas' },
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -49,8 +57,8 @@ function TxInfo({ tx }: { tx: PublicTransaction }) {
   return (
     <span className="grid min-w-0 flex-1 gap-0.5 text-sm">
       <span className="flex justify-between gap-2">
-        <strong>{formatCents(tx.amountCents, tx.currency)}</strong>
-        <span className="text-muted-foreground">{formatDay(tx.day)}</span>
+        <strong className="tabular-nums">{formatCents(tx.amountCents, tx.currency)}</strong>
+        <span className="tabular-nums text-muted-foreground">{formatDay(tx.day)}</span>
       </span>
       <span className="break-words text-muted-foreground">
         {describe(tx)}
@@ -77,6 +85,7 @@ function Column({
   disabled?: boolean
 }) {
   const searchId = useId()
+  const titleId = useId()
   const { title, plural } = SOURCE_TEXT[source]
   const [text, setText] = useState('')
   const q = useDebounced(text.trim(), 300)
@@ -89,19 +98,38 @@ function Column({
   const pinnedIds = new Set(pinnedShown.map((t) => t.id))
   const items = [...pinnedShown, ...fetched.filter((t) => !pinnedIds.has(t.id))]
   const selectedIds = new Set(selected.map((t) => t.id))
+  const loaded = query.isPending && items.length === 0 ? null : items.length
 
   const toggle = (tx: PublicTransaction) =>
     onChange(selectedIds.has(tx.id) ? selected.filter((t) => t.id !== tx.id) : [...selected, tx])
 
+  // La API no da el total: solo se dice «en total» cuando no hay más páginas ni búsqueda.
+  const countText =
+    loaded === null
+      ? null
+      : q
+        ? `${loaded} ${loaded === 1 ? 'resultado' : 'resultados'}${query.hasNextPage ? ' cargados' : ''}`
+        : query.hasNextPage
+          ? `${loaded} cargados`
+          : `${loaded} en total`
+
   return (
-    <section className="grid min-w-0 content-start gap-2" aria-label={`Transacciones de ${plural}`}>
-      <h3 className="text-sm font-semibold">
-        {title} ({selected.length}/{MAX_PER_SIDE})
-      </h3>
+    <section
+      className="grid min-w-0 content-start gap-3 rounded-xl border bg-card p-4"
+      aria-labelledby={titleId}
+    >
+      <div className="grid gap-0.5">
+        <h3 id={titleId} className="text-base font-semibold">
+          {title}
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          {countText ? `${countText} · ` : ''}Elegidos {selected.length} de {MAX_PER_SIDE}
+        </p>
+      </div>
       {selected.length > 0 && (
-        <ul className="grid gap-1" aria-label={`Seleccionadas de ${plural}`}>
+        <ul className="grid gap-2" aria-label={`Elegidos de ${plural}`}>
           {selected.map((tx) => (
-            <li key={tx.id} className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-2">
+            <li key={tx.id} className="flex items-center gap-2 rounded-lg border border-primary bg-accent p-2">
               <TxInfo tx={tx} />
               <Button
                 type="button"
@@ -117,8 +145,8 @@ function Column({
           ))}
         </ul>
       )}
-      <div>
-        <label htmlFor={searchId} className="mb-1 block text-sm font-medium">
+      <div className="grid gap-1">
+        <label htmlFor={searchId} className="text-sm font-medium">
           Buscar en {plural}
         </label>
         <Input
@@ -133,7 +161,7 @@ function Column({
         <Skeleton className="h-32 w-full" aria-label={`Cargando ${plural}`} />
       ) : query.isError && items.length === 0 ? (
         <Alert variant="destructive">
-          <AlertTitle>No se pudieron cargar las transacciones</AlertTitle>
+          <AlertTitle>No se pudieron cargar los movimientos</AlertTitle>
           <AlertDescription className="grid gap-2">
             {reviewErrorMessage(query.error)}
             <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => void query.refetch()}>
@@ -142,17 +170,31 @@ function Column({
           </AlertDescription>
         </Alert>
       ) : items.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-          {q ? 'Sin resultados para la búsqueda.' : `No hay movimientos de ${plural} sin emparejar.`}
-        </p>
+        q ? (
+          <EmptyState
+            icon={Search}
+            title="Sin resultados para la búsqueda."
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={() => setText('')}>
+                Borrar búsqueda
+              </Button>
+            }
+          >
+            Prueba con otra referencia, descripción o monto.
+          </EmptyState>
+        ) : (
+          <EmptyState icon={CircleCheck} title={`No quedan movimientos de ${plural} sin pareja.`}>
+            Todo lo de {plural} ya está emparejado.
+          </EmptyState>
+        )
       ) : (
-        <ul className="grid max-h-72 gap-1 overflow-y-auto" aria-label={`Disponibles de ${plural}`}>
+        <ul className="grid max-h-80 gap-2 overflow-y-auto p-0.5" aria-label={`Disponibles de ${plural}`}>
           {items.map((tx) => (
             <li key={tx.id}>
-              <label className="flex cursor-pointer items-start gap-2 rounded-md border p-2 has-[:checked]:border-primary/60">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-accent/50 has-[:checked]:border-primary has-[:checked]:bg-accent has-[:disabled]:cursor-not-allowed has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
                 <input
                   type="checkbox"
-                  className="mt-1 size-4 shrink-0"
+                  className="mt-0.5 size-5 shrink-0 accent-primary outline-none"
                   checked={selectedIds.has(tx.id)}
                   disabled={disabled}
                   onChange={() => toggle(tx)}
@@ -164,7 +206,7 @@ function Column({
         </ul>
       )}
       {query.isError && items.length > 0 && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger-foreground">
           {reviewErrorMessage(query.error)}
         </p>
       )}
@@ -192,12 +234,33 @@ export function TransactionPicker({
   current,
   layout = 'columns',
   disabled,
+  extra,
+  action,
 }: Props) {
   const problem = validateSelection(value.bank, value.sales, current)
   const t = selectionTotals(value.bank, value.sales)
-  const both = value.bank.length > 0 && value.sales.length > 0
-  const showTotals = t.currency !== null && (value.bank.length > 0 || value.sales.length > 0)
+  const count = value.bank.length + value.sales.length
+  const showTotals = t.currency !== null && count > 0
   const fmt = (c: number) => formatCents(c, t.currency ?? 'GTQ')
+
+  let tone: StatusTone = 'neutral'
+  let Icon = Info
+  let message: string
+  if (problem) {
+    message = problem
+    if (count > 0 && problem !== SAME_SET_MESSAGE) {
+      tone = 'danger'
+      Icon = CircleX
+    }
+  } else if (t.diffCents !== 0) {
+    tone = 'warning'
+    Icon = TriangleAlert
+    message = `Atención: la diferencia entre banco y ventas no es 0 (${fmt(t.diffCents)}). Puedes emparejar igualmente.`
+  } else {
+    tone = 'success'
+    Icon = CircleCheck
+    message = 'La selección cuadra y es válida.'
+  }
 
   return (
     <div className="grid gap-4">
@@ -219,28 +282,34 @@ export function TransactionPicker({
           onChange={(sales) => onChange({ ...value, sales })}
         />
       </div>
-      <div aria-live="polite" aria-label="Resumen de la selección" className="grid gap-1 rounded-lg border p-3 text-sm">
-        {showTotals && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3">
-            <dt className="text-muted-foreground">Total banco</dt>
-            <dd className="text-right tabular-nums">{fmt(t.bankCents)}</dd>
-            <dt className="text-muted-foreground">Total ventas</dt>
-            <dd className="text-right tabular-nums">{fmt(t.salesCents)}</dd>
-            <dt className="text-muted-foreground">Diferencia</dt>
-            <dd className="text-right font-semibold tabular-nums">{fmt(t.diffCents)}</dd>
-          </dl>
-        )}
-        {problem && (
-          <p className={both || value.bank.length + value.sales.length > 0 ? 'text-destructive' : 'text-muted-foreground'}>
-            {problem}
-          </p>
-        )}
-        {!problem && t.diffCents !== 0 && (
-          <p className="font-medium text-warning-foreground">
-            Atención: la diferencia entre banco y ventas no es 0 ({fmt(t.diffCents)}). Puedes emparejar igualmente.
-          </p>
-        )}
-        {!problem && t.diffCents === 0 && <p className="text-muted-foreground">La selección cuadra y es válida.</p>}
+      {extra}
+      <div
+        role="group"
+        aria-label="Resumen de la selección"
+        className="sticky bottom-0 z-10 grid gap-2 rounded-xl border bg-card p-3 shadow-lg"
+      >
+        <div aria-live="polite" className="grid gap-2 text-sm">
+          <StatusBadge tone={tone} icon={Icon} className="h-auto max-w-full whitespace-normal py-1">
+            {message}
+          </StatusBadge>
+          {showTotals && (
+            <dl className="grid grid-cols-3 gap-2">
+              <div>
+                <dt className="text-muted-foreground">Total banco</dt>
+                <dd className="font-medium tabular-nums">{fmt(t.bankCents)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Total ventas</dt>
+                <dd className="font-medium tabular-nums">{fmt(t.salesCents)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Diferencia</dt>
+                <dd className="font-semibold tabular-nums">{fmt(t.diffCents)}</dd>
+              </div>
+            </dl>
+          )}
+        </div>
+        {action}
       </div>
     </div>
   )

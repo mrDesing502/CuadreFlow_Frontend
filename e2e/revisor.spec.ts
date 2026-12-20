@@ -49,7 +49,7 @@ test.describe('rol reviewer: solo lectura', () => {
     const row = page.getByTestId('match-row').first()
     await expect(row).toBeVisible()
     await row.click()
-    const dialog = page.getByRole('dialog', { name: 'Detalle del emparejamiento' })
+    const dialog = page.getByRole('dialog', { name: 'Detalle del cruce' })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('heading').first()).toBeVisible()
     await expect(dialog.getByRole('button', { name: /^(Confirmar|Rechazar)/ })).toHaveCount(0)
