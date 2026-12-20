@@ -24,6 +24,7 @@ import { formatCents, formatDay } from './format'
 import { PASS_LABELS, STATUS_LABELS } from './match-filters'
 import { TransactionPicker, type PickerValue } from './TransactionPicker'
 import { validateSelection } from './transaction-selection'
+import { Textarea } from '@/components/ui/textarea'
 
 const REASON_MAX = 300
 const reasonSchema = z.object({
@@ -162,12 +163,11 @@ function Actions({ match }: { match: MatchDetail }) {
       {rejecting ? (
         <form onSubmit={reject} className="grid gap-2" noValidate>
           <Label htmlFor="reject-reason">Motivo del rechazo (opcional)</Label>
-          <textarea
+          <Textarea
             id="reject-reason"
             rows={3}
             maxLength={REASON_MAX}
             aria-invalid={Boolean(form.formState.errors.reason)}
-            className="w-full rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             {...form.register('reason')}
           />
           {form.formState.errors.reason && (

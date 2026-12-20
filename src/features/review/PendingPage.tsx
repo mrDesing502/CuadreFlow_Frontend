@@ -13,6 +13,7 @@ import { TransactionPicker, type PickerValue } from './components/TransactionPic
 import { NOTE_MAX, noteSchema, validateSelection } from './components/transaction-selection'
 import { pickerErrorMessage, reviewErrorMessage } from './errors'
 import { useReviewStore } from './store'
+import { Textarea } from '@/components/ui/textarea'
 
 const EMPTY: PickerValue = { bank: [], sales: [] }
 
@@ -84,14 +85,13 @@ function ManualMatch({ reconciliationId, canSave }: { reconciliationId: string; 
       {canSave && (
         <div className="grid gap-2">
           <Label htmlFor={noteId}>Nota (opcional)</Label>
-          <textarea
+          <Textarea
             id={noteId}
             rows={2}
             maxLength={NOTE_MAX}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             aria-invalid={!noteCheck.success}
-            className="w-full rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           {!noteCheck.success && (
             <p role="alert" className="text-sm text-destructive">

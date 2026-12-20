@@ -3,7 +3,7 @@
 Fuente de verdad del diseño de la interfaz. Si el código y este documento no coinciden, se corrige uno de
 los dos en el mismo PR. Todo cambio de color, letra o componente se anota en el [registro](#registro-de-decisiones).
 
-**Estado:** aprobado el 2026-12-19, todavía sin implementar. Las fases están en `docs/PLAN.md` (R1 a R7).
+**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado); pantallas pendientes R2 a R7. Las fases están en `docs/PLAN.md`.
 
 ## 1. Para quién y principios
 
@@ -206,3 +206,4 @@ Español claro, de tú, en frases cortas.
 | 2026-12-19 | Nombres del menú más cotidianos | Que se entiendan sin saber de contabilidad |
 | 2026-12-19 | Sin modo oscuro por ahora | Hoy no se puede activar; se evita mantener dos paletas |
 | 2026-12-19 | Se mantiene Geist y no se añaden librerías | Es legible, ya está instalada y no aumenta el peso |
+| 2026-12-19 | `icon-sm` de botón también a 44 px; `text-xs` redefinido a 13 px | Nada puede bajar de 13 px ni de 44 px de alto táctil |
