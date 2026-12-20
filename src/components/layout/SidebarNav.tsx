@@ -5,7 +5,7 @@ import { NAV_ITEMS } from './nav-items'
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="Principal">
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-2">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink
@@ -14,13 +14,22 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
-                  isActive ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                  'relative flex min-h-11 items-center gap-3 overflow-hidden rounded-lg px-3 text-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                  isActive
+                    ? 'bg-sidebar-primary font-bold text-sidebar-primary-foreground'
+                    : 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                 )
               }
             >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-sidebar-ring" />
+                  )}
+                  <Icon className="size-5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{label}</span>
+                </>
+              )}
             </NavLink>
           </li>
         ))}

@@ -79,7 +79,7 @@ describe('MatchDetailSheet', () => {
     mockMe('owner')
     mockMatch(detail())
     setup('closed')
-    expect(await screen.findByText('Período cerrado')).toBeInTheDocument()
+    expect(await screen.findByText('Mes cerrado')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Confirmar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument()
   })
@@ -95,21 +95,49 @@ describe('MatchDetailSheet', () => {
     mockMe('owner')
     mockMatch(detail())
     setup()
-    expect(await screen.findByText('Puntaje: 82')).toBeInTheDocument()
-    expect(screen.getByText('Sugerido')).toBeInTheDocument()
+    expect(await screen.findByText('Coincidencia: 82 de 100')).toBeInTheDocument()
+    expect(screen.getByText('Sugerido').closest('[data-slot="status-badge"]')).toHaveAttribute('data-tone', 'warning')
     expect(screen.getByText('Fecha')).toBeInTheDocument()
     expect(screen.getByText(/Similitud 75%/)).toBeInTheDocument()
-    expect(screen.getByText('Transacciones de banco (1)')).toBeInTheDocument()
-    expect(screen.getByText('Transacciones de ventas (1)')).toBeInTheDocument()
+    expect(screen.getByText('Movimientos de banco (1)')).toBeInTheDocument()
+    expect(screen.getByText('Movimientos de ventas (1)')).toBeInTheDocument()
     expect(screen.getByText(/Ref\. REF-b1/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Re-emparejar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cambiar movimientos' })).toBeInTheDocument()
+  })
+
+  it('el medio de pago sale en español y «unknown» no se muestra', async () => {
+    mockMe('owner')
+    mockMatch(detail({
+      bank: [{ ...tx('b1', 'bank', 150000), channel: 'transfer' }],
+      sales: [{ ...tx('s1', 'sales', 150000), channel: 'unknown' }],
+    }))
+    setup()
+    expect(await screen.findByText(/Ref\. REF-b1 · Transferencia$/)).toBeInTheDocument()
+    expect(screen.getByText(/Ref\. REF-s1$/)).toBeInTheDocument()
+  })
+
+  it('al rechazar explica la consecuencia antes de confirmar', async () => {
+    mockMe('owner')
+    mockMatch(detail())
+    setup()
+    expect(screen.queryByText(/vuelven a «Sin pareja»/)).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }))
+    expect(screen.getByText(/vuelven a «Sin pareja»/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirmar rechazo' })).toBeInTheDocument()
+  })
+
+  it('muestra la diferencia con aviso solo si no es 0', async () => {
+    mockMe('owner')
+    mockMatch(detail({ diffCents: 500 }))
+    setup()
+    expect(await screen.findByText(/no cuadra/)).toBeInTheDocument()
   })
 
   it('breakdown manual indica que no tiene componentes', async () => {
     mockMe('owner')
     mockMatch(detail({ pass: 'manual', breakdown: { manual: true, note: 'hecho a mano' } }))
     setup()
-    expect(await screen.findByText(/Emparejamiento manual/)).toBeInTheDocument()
+    expect(await screen.findByText(/Cruce manual/)).toBeInTheDocument()
     expect(screen.queryByText('Comisión')).not.toBeInTheDocument()
   })
 
@@ -155,7 +183,7 @@ describe('MatchDetailSheet', () => {
     )
     setup()
     await userEvent.click(await screen.findByRole('button', { name: 'Confirmar' }))
-    expect(await screen.findByText(/Otro usuario cambió este emparejamiento; se recargó/)).toBeInTheDocument()
+    expect(await screen.findByText(/Otra persona modificó este cruce; se recargó/)).toBeInTheDocument()
   })
 
   it('reviewer ve solo lectura', async () => {
@@ -181,7 +209,7 @@ describe('MatchDetailSheet', () => {
     expect(await screen.findByText('No se pudo cargar el detalle')).toBeInTheDocument()
   })
 
-  describe('re-emparejar', () => {
+  describe('cambiar movimientos', () => {
     const free = [tx('b9', 'bank', 150000), tx('s9', 'sales', 150000)]
     function mockFree(items: PublicTransaction[] = free) {
       server.use(
@@ -203,7 +231,7 @@ describe('MatchDetailSheet', () => {
       return state
     }
     const openRematch = async () => {
-      await userEvent.click(await screen.findByRole('button', { name: 'Re-emparejar' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Cambiar movimientos' }))
       await screen.findByRole('checkbox', { name: /REF-b1/ })
     }
 
@@ -215,11 +243,11 @@ describe('MatchDetailSheet', () => {
       setup()
       await openRematch()
       expect(screen.getByRole('checkbox', { name: /REF-b1/ })).toBeChecked()
-      expect(screen.getByRole('button', { name: 'Guardar re-emparejado' })).toBeDisabled() // mismo conjunto
+      expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled() // mismo conjunto
       expect(screen.getByText(/mismo conjunto/)).toBeInTheDocument()
       await userEvent.click(screen.getByRole('checkbox', { name: /REF-b1/ })) // quitar
       await userEvent.click(screen.getByRole('checkbox', { name: /REF-b9/ }))
-      await userEvent.click(screen.getByRole('button', { name: 'Guardar re-emparejado' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
       await waitFor(() =>
         expect(sent.body).toEqual({ action: 'rematch', version: 3, bankTxIds: ['b9'], salesTxIds: ['s1'] }),
       )
@@ -233,13 +261,13 @@ describe('MatchDetailSheet', () => {
       setup()
       await openRematch()
       await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-      expect(await screen.findByText('Puntaje: 82')).toBeInTheDocument()
+      expect(await screen.findByText('Coincidencia: 82 de 100')).toBeInTheDocument()
     })
 
     it.each([
-      ['CONFLICT', 409, /Otro usuario cambió este emparejamiento/],
-      ['INVALID_STATE', 409, /ya pertenece a otro emparejamiento/],
-      ['PERIOD_CLOSED', 409, /período está cerrado/],
+      ['CONFLICT', 409, /Otro usuario cambió este cruce/],
+      ['INVALID_STATE', 409, /ya pertenece a otro cruce activo/],
+      ['PERIOD_CLOSED', 409, /mes está cerrado/],
     ])('error %s muestra mensaje', async (code, status, text) => {
       mockMe('owner')
       mockMatch(detail())
@@ -249,7 +277,7 @@ describe('MatchDetailSheet', () => {
       await openRematch()
       await userEvent.click(screen.getByRole('checkbox', { name: /REF-b1/ }))
       await userEvent.click(screen.getByRole('checkbox', { name: /REF-b9/ }))
-      await userEvent.click(screen.getByRole('button', { name: 'Guardar re-emparejado' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
       expect(await screen.findByText(text)).toBeInTheDocument()
     })
 
@@ -258,15 +286,15 @@ describe('MatchDetailSheet', () => {
       mockMatch(detail())
       setup()
       await screen.findByText(/Solo lectura/)
-      expect(screen.queryByRole('button', { name: 'Re-emparejar' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Cambiar movimientos' })).not.toBeInTheDocument()
     })
 
     it('período cerrado no ve el botón', async () => {
       mockMe('owner')
       mockMatch(detail())
       setup('closed')
-      await screen.findByText('Período cerrado')
-      expect(screen.queryByRole('button', { name: 'Re-emparejar' })).not.toBeInTheDocument()
+      await screen.findByText('Mes cerrado')
+      expect(screen.queryByRole('button', { name: 'Cambiar movimientos' })).not.toBeInTheDocument()
     })
   })
 

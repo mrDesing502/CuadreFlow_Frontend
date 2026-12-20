@@ -95,7 +95,7 @@ beforeEach(() => {
 })
 
 describe('PendingPage', () => {
-  it('empareja 1:1 con el cuerpo exacto, limpia la selección y ofrece ver el match', async () => {
+  it('empareja 1:1 con el cuerpo exacto, limpia la selección y ofrece ver el cruce', async () => {
     mock({ free: FREE })
     const sent = mockCreate()
     renderPage()
@@ -106,9 +106,9 @@ describe('PendingPage', () => {
     await userEvent.type(screen.getByLabelText(/Nota/), 'revisado')
     await userEvent.click(emparejar())
     await waitFor(() => expect(sent.body).toEqual({ bankTxIds: ['b1'], salesTxIds: ['s1'], note: 'revisado' }))
-    expect(await screen.findByText('Emparejamiento creado')).toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: /Seleccionadas/ })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Ver emparejamiento' }))
+    expect(await screen.findByText('Cruce creado')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: /Elegidos/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver cruce' }))
     expect(useReviewStore.getState().openMatchId).toBe('new1')
   })
 
@@ -131,7 +131,7 @@ describe('PendingPage', () => {
     await pick(/REF-b2/)
     await pick(/REF-s1/)
     await pick(/REF-s2/)
-    expect(screen.getByText(/no varias de banco con varias de ventas/)).toBeInTheDocument()
+    expect(screen.getByText(/no varios de banco con varios de ventas/)).toBeInTheDocument()
     expect(emparejar()).toBeDisabled()
   })
 
@@ -140,7 +140,7 @@ describe('PendingPage', () => {
     renderPage()
     await pick(/REF-b1/)
     await pick(/REF-s1/)
-    expect(screen.getByText(/Todas las transacciones deben tener la misma moneda/)).toBeInTheDocument()
+    expect(screen.getByText(/Todos los movimientos deben tener la misma moneda/)).toBeInTheDocument()
     expect(emparejar()).toBeDisabled()
   })
 
@@ -150,7 +150,7 @@ describe('PendingPage', () => {
     renderPage()
     for (let i = 0; i < 6; i++) await pick(new RegExp(`REF-b${i} · Fila`))
     await pick(/REF-s1/)
-    expect(screen.getByText(/Máximo 5 transacciones por lado/)).toBeInTheDocument()
+    expect(screen.getByText(/Máximo 5 movimientos por lado/)).toBeInTheDocument()
     expect(emparejar()).toBeDisabled()
   })
 
@@ -160,10 +160,10 @@ describe('PendingPage', () => {
     await pick(/REF-b1/)
     await userEvent.type(screen.getByLabelText('Buscar en banco'), 'b3')
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: /REF-b2/ })).not.toBeInTheDocument())
-    const sel = screen.getByRole('list', { name: 'Seleccionadas de banco' })
+    const sel = screen.getByRole('list', { name: 'Elegidos de banco' })
     expect(within(sel).getByText(/REF-b1/)).toBeInTheDocument()
     await userEvent.click(within(sel).getByRole('button', { name: /Quitar banco/ }))
-    expect(screen.queryByRole('list', { name: 'Seleccionadas de banco' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Elegidos de banco' })).not.toBeInTheDocument()
   })
 
   it('muestra sin resultados al buscar algo inexistente', async () => {
@@ -174,11 +174,36 @@ describe('PendingPage', () => {
     expect(await screen.findByText('Sin resultados para la búsqueda.')).toBeInTheDocument()
   })
 
+  it('el resumen cambia de estado: sin elegir, cuadra, diferencia y no válido', async () => {
+    mock({ free: FREE })
+    renderPage()
+    await screen.findByRole('checkbox', { name: /REF-b1/ })
+    const resumen = () => screen.getByRole('group', { name: 'Resumen de la selección' })
+    expect(resumen()).toHaveTextContent('Elige al menos un movimiento')
+    expect(resumen().querySelector('[data-tone="neutral"]')).not.toBeNull()
+    await pick(/REF-b1/)
+    await pick(/REF-s1/)
+    expect(resumen().querySelector('[data-tone="success"]')).not.toBeNull()
+    await pick(/REF-s2/)
+    expect(resumen().querySelector('[data-tone="warning"]')).not.toBeNull()
+    await pick(/REF-b2/)
+    expect(resumen().querySelector('[data-tone="danger"]')).not.toBeNull()
+  })
+
+  it('cuenta lo cargado y explica cómo se empareja', async () => {
+    mock({ free: FREE })
+    renderPage()
+    expect(await screen.findByRole('heading', { name: 'Movimientos de banco' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Movimientos de ventas' })).toBeInTheDocument()
+    expect(await screen.findByText('3 en total · Elegidos 0 de 5')).toBeInTheDocument()
+    expect(screen.getByText('¿Cómo se empareja?')).toBeInTheDocument()
+  })
+
   it('estado vacío sin pendientes', async () => {
     mock({ free: [] })
     renderPage()
-    expect(await screen.findByText('No hay movimientos de banco sin emparejar.')).toBeInTheDocument()
-    expect(screen.getByText('No hay movimientos de ventas sin emparejar.')).toBeInTheDocument()
+    expect(await screen.findByText('No quedan movimientos de banco sin pareja.')).toBeInTheDocument()
+    expect(screen.getByText('No quedan movimientos de ventas sin pareja.')).toBeInTheDocument()
   })
 
   it('error de carga permite reintentar', async () => {
@@ -193,8 +218,8 @@ describe('PendingPage', () => {
   })
 
   it.each([
-    ['INVALID_STATE', 409, /ya pertenece a otro emparejamiento/],
-    ['PERIOD_CLOSED', 409, /período está cerrado/],
+    ['INVALID_STATE', 409, /ya pertenece a otro cruce activo/],
+    ['PERIOD_CLOSED', 409, /mes está cerrado/],
   ])('error %s muestra mensaje y conserva la selección', async (code, status, text) => {
     mock({ free: FREE })
     mockCreate(status, code)
@@ -203,7 +228,7 @@ describe('PendingPage', () => {
     await pick(/REF-s1/)
     await userEvent.click(emparejar())
     expect(await screen.findByText(text)).toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Seleccionadas de banco' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Elegidos de banco' })).toBeInTheDocument()
   })
 
   it('reviewer ve las listas pero no puede guardar', async () => {
@@ -217,25 +242,26 @@ describe('PendingPage', () => {
   it('período cerrado no ofrece acciones', async () => {
     mock({ status: 'closed', free: FREE })
     renderPage()
-    expect(await screen.findByText('Período cerrado')).toBeInTheDocument()
+    expect(await screen.findByText('Mes cerrado')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Emparejar' })).not.toBeInTheDocument()
   })
 
   it('sin conciliación o sin corrida activa', async () => {
     mock({ reconciliation: null })
     renderPage()
-    expect(await screen.findByText('Este período aún no tiene una conciliación.')).toBeInTheDocument()
+    expect(await screen.findByText('Este mes aún no tiene una conciliación.')).toBeInTheDocument()
   })
 
   it('sin corrida activa', async () => {
     mock({ reconciliation: { ...rec, activeRunId: null, runInProgress: false } })
     renderPage()
-    expect(await screen.findByText('La conciliación aún no tiene una corrida activa.')).toBeInTheDocument()
+    expect(await screen.findByText('La conciliación aún no tiene un resultado listo.')).toBeInTheDocument()
   })
 
   it('sin períodos', async () => {
     server.use(http.get('*/api/v1/periods', () => HttpResponse.json({ data: { items: [], nextCursor: null } })))
     renderPage()
-    expect(await screen.findByText('Aún no hay períodos.')).toBeInTheDocument()
+    expect(await screen.findByText('Aún no hay meses.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Subir archivos' })).toHaveAttribute('href', '/cargar')
   })
 })

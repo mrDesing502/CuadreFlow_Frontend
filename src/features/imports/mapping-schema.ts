@@ -34,12 +34,22 @@ export const COLUMN_LABELS: Record<ColumnKey, string> = {
   amount: 'Monto',
   debit: 'Débito',
   credit: 'Crédito',
-  type: 'Tipo (débito/crédito)',
+  type: 'Tipo de movimiento',
   reference: 'Referencia',
   description: 'Descripción',
   currency: 'Moneda',
-  counterparty: 'Contraparte',
+  counterparty: 'Quién paga o recibe',
 }
+
+/**
+ * En pantalla se cuenta desde 1; la API cuenta desde 0. Toda la conversión vive en este archivo.
+ * Texto de 1 a 50 = número de columna u hoja (API 0-49); «0» no es un número válido.
+ */
+const isOneBasedText = (v: string) => /^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= 50
+const isZeroIndexText = (v: string) => /^\d{1,2}$/.test(v) && Number(v) === 0
+
+/** Cómo se muestra una referencia guardada: número = índice + 1; texto, tal cual. */
+const refToText = (ref: ColumnRef): string => (typeof ref === 'number' ? String(ref + 1) : String(ref))
 
 const columnValue = z.string()
 const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) => z.union([z.enum(values), z.literal('')])
@@ -54,13 +64,13 @@ export const mappingSchema = z
       .regex(TEMPLATE_NAME_RE, 'Nombre no permitido: usa letras, números y . _ ( ) # / & , -'),
     source: z.enum(SOURCES),
     fileType: z.enum(FILE_TYPES),
-    /** Solo xlsx; vacío = primera hoja. */
+    /** Solo xlsx; vacío = primera hoja. Número de hoja contando desde 1 (en la API, desde 0). */
     sheet: z.string().trim().max(31, 'Máximo 31 caracteres.'),
     headerRow: z
       .number({ error: 'Indica un número.' })
       .int('Debe ser un entero.')
-      .min(0, 'Mínimo 0.')
-      .max(50, 'Máximo 50.'),
+      .min(1, 'Indica la fila donde están los títulos (1 o más).')
+      .max(51, 'Máximo 51.'),
     columns: z.object({
       date: columnValue.min(1, 'La columna de fecha es obligatoria.'),
       amount: columnValue,
@@ -112,14 +122,21 @@ export const mappingSchema = z
         message: 'Debe ser distinto del separador decimal.',
       })
     }
+    if (t.fileType === 'xlsx' && isZeroIndexText(t.sheet.trim())) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sheet'],
+        message: 'La primera hoja es la 1; el 0 no existe. Escribe un número del 1 al 50 o el nombre de la hoja.',
+      })
+    }
     if (t.fileType === 'csv' && t.sheet !== '') {
-      ctx.addIssue({ code: 'custom', path: ['sheet'], message: 'La hoja solo aplica a archivos xlsx.' })
+      ctx.addIssue({ code: 'custom', path: ['sheet'], message: 'La hoja solo aplica a archivos de Excel.' })
     }
     if (t.fileType === 'xlsx' && t.parse.delimiter !== '') {
-      ctx.addIssue({ code: 'custom', path: ['parse', 'delimiter'], message: 'El delimitador solo aplica a CSV.' })
+      ctx.addIssue({ code: 'custom', path: ['parse', 'delimiter'], message: 'Esta opción solo aplica a archivos CSV.' })
     }
     if (t.fileType === 'xlsx' && t.parse.encoding !== '') {
-      ctx.addIssue({ code: 'custom', path: ['parse', 'encoding'], message: 'La codificación solo aplica a CSV.' })
+      ctx.addIssue({ code: 'custom', path: ['parse', 'encoding'], message: 'Esta opción solo aplica a archivos CSV.' })
     }
   })
 
@@ -171,34 +188,32 @@ export function toTemplateInput(values: MappingValues, headers: string[]): Templ
     name: values.name.trim(),
     source: values.source,
     fileType: values.fileType,
-    headerRow: values.headerRow,
+    headerRow: values.headerRow - 1,
     columns: columns as TemplateColumns,
     parse,
     defaultCurrency: values.defaultCurrency,
     headers: headers.slice(0, 50).map((h) => h.slice(0, 128)),
   }
   if (values.fileType === 'xlsx' && values.sheet !== '') {
-    input.sheet = /^\d{1,2}$/.test(values.sheet) && Number(values.sheet) <= 49 ? Number(values.sheet) : values.sheet
+    const sheet = values.sheet.trim()
+    input.sheet = isOneBasedText(sheet) ? Number(sheet) - 1 : sheet
   }
   return input
 }
-
-/** Texto de solo dígitos 0-49 = índice de columna (misma convención que `sheet`). */
-const isColumnIndexText = (v: string) => /^\d{1,2}$/.test(v) && Number(v) <= 49
 
 /** Valores iniciales del formulario al editar una plantilla (nulos = vacío). */
 export function templateToValues(t: Template): MappingValues {
   const columns = { date: '', amount: '', debit: '', credit: '', type: '', reference: '', description: '', currency: '', counterparty: '' }
   for (const key of COLUMN_KEYS) {
     const ref = t.columns?.[key]
-    if (ref !== undefined && ref !== null) columns[key] = String(ref)
+    if (ref !== undefined && ref !== null) columns[key] = refToText(ref)
   }
   return {
     name: t.name,
     source: t.source,
     fileType: t.fileType,
-    sheet: t.sheet === null || t.sheet === undefined ? '' : String(t.sheet),
-    headerRow: t.headerRow,
+    sheet: t.sheet === null || t.sheet === undefined ? '' : refToText(t.sheet),
+    headerRow: t.headerRow + 1,
     columns,
     parse: {
       dateFormat: t.parse?.dateFormat ?? DEFAULT_MAPPING_PARSE.dateFormat,
@@ -216,8 +231,8 @@ export function templateToValues(t: Template): MappingValues {
 function textToColumnRef(text: string, original: ColumnRef | undefined | null): ColumnRef | undefined {
   const v = text.trim()
   if (v === '') return undefined
-  if (original !== undefined && original !== null && String(original) === v) return original
-  return isColumnIndexText(v) ? Number(v) : v
+  if (original !== undefined && original !== null && refToText(original) === v) return original
+  return isOneBasedText(v) ? Number(v) - 1 : v
 }
 
 /** Errores (en español) de las columnas escritas como texto al editar; clave = columna. */
@@ -225,11 +240,13 @@ export function columnTextIssues(values: MappingValues, original: Template): Par
   const out: Partial<Record<ColumnKey, string>> = {}
   for (const key of COLUMN_KEYS) {
     const v = values.columns[key].trim()
-    if (v === '' || isColumnIndexText(v)) continue
+    if (v === '' || isOneBasedText(v)) continue
     const orig = original.columns?.[key]
-    if (orig !== undefined && orig !== null && String(orig) === v) continue
-    if (!isValidColumnName(v)) {
-      out[key] = 'Nombre de columna no válido: usa letras, números y . _ ( ) # / ° - (máx. 64), o un número de columna del 0 al 49.'
+    if (orig !== undefined && orig !== null && refToText(orig) === v) continue
+    if (isZeroIndexText(v)) {
+      out[key] = 'La primera columna es la 1; el 0 no existe. Escribe un número del 1 al 50 o el título de la columna.'
+    } else if (!isValidColumnName(v)) {
+      out[key] = 'Título no válido: usa letras, números y . _ ( ) # / ° - (máx. 64), o un número de columna del 1 al 50.'
     }
   }
   return out
@@ -258,7 +275,7 @@ export function toTemplateUpdate(values: MappingValues, original: Template): Upd
   const update: UpdateTemplateInput = {
     version: original.version,
     name: values.name.trim(),
-    headerRow: values.headerRow,
+    headerRow: values.headerRow - 1,
     columns: columns as TemplateColumns,
     parse,
     defaultCurrency: values.defaultCurrency,
@@ -267,10 +284,10 @@ export function toTemplateUpdate(values: MappingValues, original: Template): Upd
     const sheet = values.sheet.trim()
     if (sheet !== '') {
       update.sheet =
-        original.sheet !== null && original.sheet !== undefined && String(original.sheet) === sheet
+        original.sheet !== null && original.sheet !== undefined && refToText(original.sheet) === sheet
           ? original.sheet
-          : isColumnIndexText(sheet)
-            ? Number(sheet)
+          : isOneBasedText(sheet)
+            ? Number(sheet) - 1
             : sheet
     } else if (original.sheet !== null && original.sheet !== undefined) {
       // El servidor no permite borrar la hoja omitiéndola: 0 = primera hoja.

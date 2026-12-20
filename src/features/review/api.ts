@@ -8,6 +8,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { isWorking } from './next-step'
 import type {
   AlertListItem,
   AlertListParams,
@@ -60,14 +61,18 @@ export function usePeriods(params: PeriodListParams = {}) {
   return useQuery({
     queryKey: reviewKeys.periods(params),
     queryFn: () => api.get<Page<Period>>('/periods', { ...params }),
+    // Mientras un mes se cierra o se borra, la lista se actualiza sola.
+    refetchInterval: (query) =>
+      query.state.data?.items.some((p) => p.status === 'closing' || p.status === 'purging') ? 5000 : false,
   })
 }
 
-export function usePeriod(id: string | null | undefined) {
+export function usePeriod(id: string | null | undefined, { poll }: { poll?: boolean } = {}) {
   return useQuery({
     queryKey: reviewKeys.period(id ?? ''),
     queryFn: () => api.get<PeriodDetail>(`/periods/${id}`),
     enabled: Boolean(id),
+    refetchInterval: poll ? (query) => (query.state.data && isWorking(query.state.data) ? 5000 : false) : false,
   })
 }
 

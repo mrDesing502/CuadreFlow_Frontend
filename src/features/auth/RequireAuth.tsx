@@ -10,9 +10,18 @@ export function RequireAuth() {
 
   if (isPending) {
     return (
-      <div role="status" aria-busy="true" aria-label="Verificando sesión" className="flex min-h-svh flex-col gap-4 p-6">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-64 w-full" />
+      <div role="status" aria-busy="true" aria-label="Verificando sesión" className="flex min-h-svh">
+        <div className="hidden w-64 shrink-0 bg-sidebar md:block" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-[57px] items-center gap-3 border-b bg-card px-4">
+            <Skeleton className="size-8 md:hidden" />
+            <Skeleton className="ml-auto h-8 w-24" />
+          </div>
+          <div className="flex flex-col gap-4 p-4 md:p-6">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        </div>
       </div>
     )
   }

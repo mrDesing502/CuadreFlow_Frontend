@@ -77,7 +77,7 @@ describe('RunReconciliationButton', () => {
     mockPeriod({ imports: { sales: { done: 1 } } })
     setup()
     expect(await screen.findByRole('button', { name: 'Conciliar' })).toBeDisabled()
-    expect(screen.getByText('Falta una importación de banco procesada.')).toBeInTheDocument()
+    expect(screen.getByText('Falta el archivo de banco.')).toBeInTheDocument()
   })
 
   it('deshabilitado si hay corrida en curso o período cerrado', async () => {
@@ -90,7 +90,7 @@ describe('RunReconciliationButton', () => {
     mockPeriod({ status: 'closed' })
     setup()
     expect(await screen.findByRole('button', { name: 'Conciliar' })).toBeDisabled()
-    expect(screen.getByText('El período no está abierto.')).toBeInTheDocument()
+    expect(screen.getByText('El mes no está abierto.')).toBeInTheDocument()
   })
 
   it('muestra el error por code en español', async () => {
@@ -98,6 +98,6 @@ describe('RunReconciliationButton', () => {
     server.use(http.post('*/api/v1/reconciliations', () => err(409, 'CONFLICT')))
     setup()
     await userEvent.click(await screen.findByRole('button', { name: 'Conciliar' }))
-    expect(await screen.findByText('Ya hay una conciliación en curso para este período.')).toBeInTheDocument()
+    expect(await screen.findByText('Ya hay una conciliación en curso para este mes.')).toBeInTheDocument()
   })
 })

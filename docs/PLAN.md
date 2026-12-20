@@ -65,12 +65,28 @@ Requiere backend nuevo: F9.1 y F9.2 se hacen en `../CuadreFlow_Backend` (rama y 
 Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguiente. No cambian backend, datos, permisos, rutas ni funciones; sin librerías nuevas. Los textos que cambien se actualizan también en las pruebas.
 - [x] R1.1 `DESIGN.md` con colores, letra, espacios, componentes, textos y reglas de uso
 - [x] R1.2 Base: tokens en `src/index.css`, botones, etiqueta de estado, tarjetas y campos
-- [ ] R2 Menú con color y logotipo simple, cabecera y acceso
-- [ ] R3 Inicio: barra de avance, «Tu siguiente paso» y cifras con color; desglose debajo
-- [ ] R4 Subir archivos: tres pasos, zona para arrastrar y errores con solución
-- [ ] R5 Revisar cruces, Alertas y Sin pareja: estados con color e icono; tarjetas en móvil
-- [ ] R6 Meses y Ajustes: mismo estilo y ayuda breve en cada opción difícil
-- [ ] R7 Revisión final: 390, 834 y 1512 px, teclado, contraste y todas las pruebas
+- [x] R2 Menú con color y logotipo simple, cabecera y acceso
+- [x] R3 Inicio: barra de avance, «Tu siguiente paso» y cifras con color; desglose debajo
+  - [x] R3.1 Regla de «Tu siguiente paso» (`next-step.ts`, por rol y estado del mes) con pruebas, y selector «Mes»
+  - [x] R3.2 Pantalla: avance y monto, siguiente paso, cifras con color y desglose debajo
+  - [x] R3.3 E2E y revisión visual a 390, 834 y 1512 px; `DESIGN.md` al día
+- [x] R4 Subir archivos: tres pasos, zona para arrastrar y errores con solución
+  - [x] R4.1 Errores con solución (`importErrorHelp`) y resultado de la importación (`JobStatus`): estado, resumen y siguiente paso
+  - [x] R4.2 Pantalla en tres pasos, zona para arrastrar (`FileDropzone`) y aviso si el archivo parece de la otra fuente
+  - [x] R4.3 E2E al día, revisión visual a 390, 834 y 1512 px y `DESIGN.md`
+- [x] R5 Revisar cruces, Alertas y Sin pareja: estados con color e icono; tarjetas en móvil
+  - [x] R5.1 Base común: `EmptyState`, `StatusNote`, `useTableAsCards`, nombres claros de «cómo se encontró» y errores con «cruce» y «mes»
+  - [x] R5.2 Revisar cruces: cuántos faltan, filtros claros, tabla con estados y tarjetas en móvil
+  - [x] R5.3 Alertas: cifras por severidad que filtran, tabla con estados y tarjetas en móvil
+  - [x] R5.4 Sin pareja, selector de movimientos y detalle del cruce
+  - [x] R5.5 E2E, revisión visual a 390, 834 y 1512 px y `DESIGN.md`
+- [x] R6 Meses y Ajustes: mismo estilo y ayuda breve en cada opción difícil
+  - [x] R6.1 Meses: estado de cada mes con color e icono, consecuencias claras al cerrar y reabrir, textos con «mes»
+  - [x] R6.2 Ajustes, reglas de cruce: grupos con ayuda y ejemplo; comisiones por procesador plegadas
+  - [x] R6.3 Ajustes, cuenta y alias («Textos equivalentes»): explicación con ejemplo, estados y vacío
+  - [x] R6.4 Plantillas y formulario de columnas: ayuda en cada opción y números contados desde 1
+  - [x] R6.5 E2E, revisión visual a 390, 834 y 1512 px y `DESIGN.md`
+- [x] R7 Revisión final: 390, 834 y 1512 px, teclado, contraste y todas las pruebas
 
 ## Notas / decisiones
 - Sin SSE en v1: se usa polling.
@@ -110,3 +126,9 @@ Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguient
 - 2026-12-19: F10.5 a medias. Frontend: PR #9 (`dev` a `main`) fusionado y release `v0.1.0`; `package.json` sigue en `0.0.0`, subirlo a `0.1.0` en el próximo PR. Backend: PR #12 fusionado en `dev`; falta comprobar o abrir su PR de `dev` a `main`. Publicación en pausa por decisión del usuario (sin presupuesto): no retomarla hasta que lo pida.
 - 2026-12-19: rediseño aprobado por el usuario; las reglas están en `DESIGN.md`. El plan se aprobó sin comentarios, así que se aplican las opciones recomendadas: marca azul, nombres nuevos del menú y sin modo oscuro. Rama `feat/r1-diseno-base`. Siguiente: R1.2.
 - 2026-12-19: R1.2 hecha. Tokens hex y estados en `src/index.css` (solo claro; se conserva `@custom-variant dark`), botones/campos de 44 px, foco con anillo sólido de 2 px, `NativeSelect`/`Textarea`/`StatusBadge` (+ `status.ts`) nuevos y `field-styles.ts` compartido. Quedan los `Badge` de las pantallas (R5/R6) y el menú (R2). Tamaños de botón sin uso eliminados (`xs`, `lg`, `icon-xs`, `icon-lg`); `icon-sm` se mantiene (lo usa `sheet.tsx`) a 44 px.
+- 2026-12-19: R2 hecha en la rama `feat/r2-menu-acceso` (sale de `feat/r1-diseno-base`; fusionar antes el PR #11). `Logo.tsx` y favicon propios, menú oscuro fijo, panel móvil con nombre y rol, enlace «Saltar al contenido» y acceso con frase explicativa. Nombres nuevos en menú, títulos, enlaces y README; versión `0.1.0`. Pendiente para R3: el botón «Revisar conciliaciones» de Inicio. Las palabras «período» y «conciliación» en el cuerpo de las pantallas se revisan en R3 a R6. Siguiente: R3.
+- 2026-12-19: R3 hecha en la rama `feat/r3-inicio` (desde `dev`, con R1 y R2 ya fusionadas). Regla en `features/review/next-step.ts`; pantalla en `components/PeriodOverview.tsx` y sus tarjetas. `usePeriod(id, { poll: true })` sondea cada 5 s mientras hay trabajo en curso. Solo hay un `RunReconciliationButton` a la vez y no debe desmontarse mientras concilia (perdería progreso y error). El selector «Mes» ya se aplica en Revisar cruces, Alertas y Sin pareja; los demás textos con «período» se cambian en R4 a R6. Los E2E visuales cubren también 834 px. Siguiente: R4.
+- 2026-12-19: R4 hecha en la rama `feat/r4-subir-archivos` (desde `dev`). `importErrorHelp` y `failedReasonSolution` (`imports/errors.ts`) dan qué pasó y cómo resolverlo; el segundo reconoce el motivo por palabras porque el backend no envía código en `failedReason`. `stats.inserted` incluye las repetidas y las de otro mes (solo van marcadas), y la huella del archivo es única por negocio: volver a subirlo en otro mes da `DUPLICATE_FILE`. `tone-classes.ts` está ahora en `src/components`. Al terminar una importación se selecciona su mes para Inicio. Los textos de `ColumnMappingForm` (formato, «desde 0») se revisan en R6, porque Ajustes también lo usa. E2E: `actionTimeout` de 15 s; correr con `-x`, porque los pasos dependen unos de otros. Siguiente: R5.
+- 2026-12-19: R5 hecha en la rama `feat/r5-revisar-alertas-sin-pareja` (desde `dev`). Comunes nuevos: `EmptyState`, `StatusNote` y `useTableAsCards` (tarjetas bajo 1024 px). Vocabulario: «cruce», «movimiento», «mes», «Coincidencia» y «Cómo se encontró» (`PASS_LABELS`). La API no da el total de movimientos sueltos: «Sin pareja» solo dice «en total» cuando ya no hay más páginas. Barra de resumen fija con `scroll-padding` en `index.css`. Los textos de cierre de mes en `errors.ts` (`PERIOD_MESSAGES`) y Meses siguen con «período»: van en R6. No correr vitest con otros procesos pesados: falla por tiempo. Siguiente: R6.
+- 2026-12-19: R6 hecha en la rama `feat/r6-meses-ajustes` (desde `dev`; `main` solo llega hasta R1). Meses: consecuencias al cerrar y reabrir, enlace «Ver cruces y exportar» y la lista se actualiza sola mientras un mes se cierra o se borra; `purging` es «Borrando datos» (el mes se elimina, no queda cerrado). Ajustes: ejemplos calculados (`settings-examples.ts`), comisiones plegadas que se abren si hay un error, y «alias» pasa a «equivalencia» solo en lo visible. Plantillas: filas, columnas y hojas se cuentan desde 1 en pantalla; la conversión a base 0 vive solo en `mapping-schema.ts`. `visual.spec.ts` cubre también 834 px y `/periodos`. Siguiente: R7.
+- 2026-12-20: R7 hecha en la rama `feat/r7-revision-final` (desde `dev`); rediseño completo. Auditoría con axe-core (solo temporal, no está en el proyecto): 0 violaciones WCAG 2.2 AA a 390, 834 y 1512 px. Comprobaciones permanentes sin librerías en `e2e/support/a11y.ts` (`expectAccesible`: 44 px, 13 px, contraste y foco) y `e2e/teclado.spec.ts`; los E2E pasan de 23 a 30 y tardan unos 2,3 min. Corregido: desplegables de 24 px, «Severidad» → «Gravedad», medio de pago en inglés, listas cortadas, campos de comisiones desalineados e Importar activo tras un duplicado. Pendientes menores: el campo «Mes» de Subir archivos es nativo y usa el idioma del navegador; el motivo de las alertas llega del backend como «Q1,786.73» y la app escribe «Q 1,786.73». Siguiente: PR de `dev` a `main` cuando el usuario lo pida; la publicación (F10.5) sigue en pausa.

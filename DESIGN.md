@@ -3,7 +3,7 @@
 Fuente de verdad del diseño de la interfaz. Si el código y este documento no coinciden, se corrige uno de
 los dos en el mismo PR. Todo cambio de color, letra o componente se anota en el [registro](#registro-de-decisiones).
 
-**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado); pantallas pendientes R2 a R7. Las fases están en `docs/PLAN.md`.
+**Estado:** base implementada (R1.2: tokens, botones, campos, tarjetas y etiqueta de estado), menú, cabecera y acceso (R2), Inicio (R3), Subir archivos (R4), Revisar cruces, Alertas, Sin pareja y detalle del cruce (R5), y Meses y Ajustes (R6); revisión final R7. Las fases están en `docs/PLAN.md`.
 
 ## 1. Para quién y principios
 
@@ -59,7 +59,7 @@ Cada estado tiene fondo, texto y un tono sólido para barras e iconos.
 |---|---|---|---|---|---|
 | Correcto | `success` | `#DCFCE7` | `#166534` | `#15803D` | Cuadrado, terminado |
 | Por revisar | `warning` | `#FEF3C7` | `#92400E` | `#B45309` | Espera una decisión |
-| Atención | `attention` | `#FFEDD5` | `#9A3412` | `#C2410C` | Alerta de severidad alta |
+| Atención | `attention` | `#FFEDD5` | `#9A3412` | `#C2410C` | Alerta de gravedad alta |
 | Problema | `danger` | `#FEE2E2` | `#991B1B` | `#B91C1C` | Error o alerta crítica |
 | Información | `info` | `#DBEAFE` | `#1E40AF` | `#1D4ED8` | En curso, aviso neutro |
 | Neutro | `neutral` | `#E8EDF5` | `#334155` | `#475569` | Sin urgencia, cerrado |
@@ -75,17 +75,17 @@ Iconos de `lucide-react`.
 | Emparejamiento | `auto`, `confirmed` | Correcto | `CircleCheck` |
 | Emparejamiento | `suggested` | Por revisar | `CircleHelp` |
 | Emparejamiento | `rejected` | Neutro | `CircleX` |
-| Severidad | `critical` | Problema | `OctagonAlert` |
-| Severidad | `high` | Atención | `TriangleAlert` |
-| Severidad | `medium` | Por revisar | `CircleAlert` |
-| Severidad | `low` | Neutro | `Info` |
+| Gravedad | `critical` | Problema | `OctagonAlert` |
+| Gravedad | `high` | Atención | `TriangleAlert` |
+| Gravedad | `medium` | Por revisar | `CircleAlert` |
+| Gravedad | `low` | Neutro | `Info` |
 | Importación | `queued` | Neutro | `Clock` |
 | Importación | `processing` | Información | `LoaderCircle` |
 | Importación | `done` | Correcto | `CircleCheck` |
 | Importación | `failed` | Problema | `CircleX` |
-| Período | `open` | Información | `LockOpen` |
-| Período | `closing`, `purging` | Por revisar | `LoaderCircle` |
-| Período | `closed` | Neutro | `Lock` |
+| Mes | `open` | Información | `LockOpen` |
+| Mes | `closing`, `purging` («Borrando datos») | Por revisar | `LoaderCircle` |
+| Mes | `closed` | Neutro | `Lock` |
 
 ### Contraste
 
@@ -141,7 +141,40 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
   monto, fecha y estado. La lista de conciliaciones sigue virtualizada.
 - **Estado vacío:** icono, una frase que explica por qué está vacío y un botón con el siguiente paso.
 - **Carga:** siluetas del mismo tamaño que el contenido final, para que nada salte.
-- **Confirmación:** antes de cerrar un mes, borrar o rechazar, se explica la consecuencia.
+- **Confirmación:** antes de cerrar un mes, borrar o rechazar, se explica la consecuencia. Cerrar un mes lista en tres
+  viñetas qué deja de poder hacerse, qué pasa con lo que quedó sin pareja y que se puede reabrir; el botón repite la
+  acción («Sí, cerrar el mes») y Cancelar devuelve el foco al botón que abrió el panel.
+
+- **Barra de avance:** tramos listos, por revisar y rechazados, siempre con leyenda de icono y texto.
+- **Siguiente paso:** recuadro con el color y el icono de su estado y, si hay algo que hacer, una sola acción.
+- **Cifra con color:** icono, etiqueta y número; en 0 se ve neutra. En móvil el número va debajo de la etiqueta.
+- **Desglose:** `<details>` plegado al final de la pantalla para lo avanzado.
+- **Grupo de ajustes:** `fieldset` con título, ayuda en una frase y, si hay números, una línea «Ejemplo» calculada con los
+  valores escritos (`settings-examples.ts`), que cambia al teclear. Cada campo lleva su ayuda debajo; las ayudas de distinto
+  largo no desalinean los campos.
+- **Procesadores y «Opciones avanzadas»:** cada procesador de pago es un `<details>` plegado con un resumen (días y comisión
+  general); «Opciones avanzadas» de la plantilla también va plegado. Ambos se abren solos si algún campo tiene error, y el
+  resumen cuenta los campos por corregir.
+- **Tarjeta de mes:** nombre («Noviembre de 2026»), etiqueta de estado, datos del cierre, una acción de cerrar o reabrir
+  (secundaria, nunca el botón azul de la pantalla) y el enlace discreto «Ver cruces y exportar», que elige ese mes.
+
+- **Pasos:** lista numerada con el paso actual en azul y los terminados con icono de check. Todo en una página.
+- **Zona para arrastrar:** borde discontinuo, botón «Elegir archivo» y formatos admitidos. Comprueba el archivo antes de
+  enviarlo y explica los rechazos debajo.
+- **Opción con ayuda:** radio dentro de un recuadro pulsable, con una frase de ayuda. Sin valor por defecto si
+  equivocarse tiene consecuencias.
+
+- **Logotipo:** `Logo.tsx`, baldosa con dos barras iguales desplazadas (dos movimientos que cuadran) y el nombre.
+  Variante `light` sobre fondo claro y `dark` en el menú. El icono de la pestaña usa el mismo símbolo.
+- **Estado vacío (`EmptyState`):** icono, frase y botón con el siguiente paso; lo usan cruces, alertas y sin pareja.
+- **Aviso de situación (`StatusNote`):** recuadro con el color, icono y título del estado (mes cerrado, solo lectura, faltan cruces).
+- **Tablas como tarjetas:** por debajo de 1024 px (`useTableAsCards`) las tablas de cruces y alertas pasan a tarjetas. La de
+  cruces oculta Días y Referencia banco bajo 1280 px.
+- **Filtro por cifra:** las cifras de gravedad son botones con `aria-pressed`; pulsar una filtra y pulsarla otra vez quita el filtro.
+- **Resumen fijo abajo:** en Sin pareja y en el selector del panel, barra pegada abajo con el mensaje, totales y acción; el
+  contenedor lleva `scroll-padding` para que no tape el elemento enfocado. En el detalle del cruce, las acciones también quedan fijas.
+- **Menú y cabecera:** menú fijo desde 768 px; por debajo, panel lateral con nombre y rol al pie. El primer
+  elemento al tabular es «Saltar al contenido».
 
 ## 6. Pantallas
 
@@ -151,7 +184,7 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 | Inicio | Barra de avance del mes y monto conciliado | Aviso «Tu siguiente paso» con un botón |
 | Subir archivos | Paso actual de tres: qué archivo es, súbelo, revisa e importa | Arrastrar o elegir el archivo |
 | Revisar cruces | Cuántos faltan por revisar | Abrir, confirmar o rechazar |
-| Alertas | Cuántas hay por severidad | Abrir la más grave |
+| Alertas | Cuántas hay por gravedad | Abrir la más grave |
 | Sin pareja | Cuántos movimientos quedan sueltos | Emparejar a mano |
 | Meses | Estado de cada mes | Cerrar o exportar |
 | Ajustes | Valores actuales | Cambiar, con ayuda en cada opción difícil |
@@ -159,14 +192,19 @@ Geist Variable, ya instalada y servida desde la app (la CSP no permite fuentes e
 Orden de «Tu siguiente paso»; se muestra solo el primero que aplique:
 
 1. No hay archivos: subirlos.
-2. Hay importaciones con error: corregirlas.
+2. Una fuente solo tiene archivos con error: volver a subirlo. Si esa fuente ya tiene un archivo correcto, el error
+   es un aviso aparte que no bloquea (el servidor conserva los fallidos 7 días).
 3. Faltan datos de banco o de ventas: subir los que faltan.
 4. Falta conciliar o está desactualizado: conciliar.
 5. Hay sugeridos: revisarlos.
 6. Hay alertas abiertas: verlas.
 7. Todo está en orden: cerrar el mes.
 
-El revisor tiene permisos limitados: solo ve pasos que pueda hacer (`canEdit`).
+Mientras se leen archivos, se concilia o se cierra el mes, la tarjeta lo dice y la pantalla se actualiza sola. Si el
+mes está cerrado, también lo indica.
+
+El revisor puede subir archivos y conciliar, pero no confirmar cruces ni cerrar el mes: solo ve pasos que pueda
+hacer (`canEdit`) y, si algo depende del propietario, se le explica.
 
 ## 7. Textos
 
@@ -182,6 +220,12 @@ Español claro, de tú, en frases cortas.
 | Períodos | Meses |
 | Ajustes | Ajustes |
 
+- Vocabulario de revisión: «cruce» (banco + ventas emparejados), «mes», «movimiento», «coincidencia» de 0 a 100 («60 de 100»)
+  y «cómo se encontró» con los nombres de `PASS_LABELS`.
+- Vocabulario de ajustes: «equivalencia» (texto del banco = texto de ventas) en vez de «alias»; «gravedad» en vez de
+  «severidad» en las alertas y los umbrales; «conservación» para el tiempo que se guardan los datos; «mes» en vez de «período».
+- Los números que ve la persona se cuentan desde 1 (columna 1, fila 1); la API los cuenta desde 0. La conversión se hace
+  solo en la frontera del formulario.
 - Las rutas (`/cargar`, `/conciliaciones`…) no cambian.
 - El mismo nombre en el menú, el título de la página y los enlaces.
 - Los errores dicen qué pasó y cómo resolverlo: «El archivo pesa demasiado. Divídelo en dos y súbelos por separado».
@@ -207,3 +251,17 @@ Español claro, de tú, en frases cortas.
 | 2026-12-19 | Sin modo oscuro por ahora | Hoy no se puede activar; se evita mantener dos paletas |
 | 2026-12-19 | Se mantiene Geist y no se añaden librerías | Es legible, ya está instalada y no aumenta el peso |
 | 2026-12-19 | `icon-sm` de botón también a 44 px; `text-xs` redefinido a 13 px | Nada puede bajar de 13 px ni de 44 px de alto táctil |
+| 2026-12-19 | Logotipo de dos barras desplazadas | Simple, legible en pequeño y representa dos movimientos que cuadran |
+| 2026-12-19 | Los archivos con error no bloquean «Tu siguiente paso» si la fuente ya tiene uno correcto | El aviso quedaría fijo 7 días aunque ya se hubiera resuelto |
+| 2026-12-19 | El selector dice «Mes» y muestra «Noviembre de 2026» | Más claro que «Período» y «2026-11» |
+| 2026-12-19 | Al subir hay que elegir «Banco» o «Ventas»; no hay valor por defecto | Subir un archivo como si fuera del otro tipo era un error fácil de cometer |
+| 2026-12-19 | Las tablas de cruces y alertas pasan a tarjetas bajo 1024 px | Con el menú fijo, a 834 px no caben sin cortar montos ni motivos |
+| 2026-12-19 | Resumen fijo abajo con `scroll-padding` | Acción siempre a mano sin tapar el elemento enfocado |
+| 2026-12-19 | La tabla de cruces oculta columnas según el ancho | Que no haga falta desplazarse; todo sigue en el detalle |
+| 2026-12-19 | Los números se cuentan desde 1 en pantalla y desde 0 en la API | Nadie dice «columna 0»; la conversión queda en un solo lugar |
+| 2026-12-19 | «Textos equivalentes» y «equivalencia» en lugar de «alias» | «Alias» es jerga; el ejemplo con banco y ventas lo explica solo |
+| 2026-12-19 | Las comisiones de cada procesador van plegadas, con resumen y errores a la vista | Eran una pared de campos; el resumen basta casi siempre y el error abre el panel |
+| 2026-12-20 | Los `<summary>` de los desplegables también miden 44 px de alto | Eran de 24 px; la revisión final (R7) mide el área táctil de todo lo pulsable con `e2e/support/a11y.ts` |
+| 2026-12-20 | Tras «Este archivo ya se subió antes», Importar se desactiva hasta elegir otro archivo | El aviso decía que no hacía falta subirlo y el botón invitaba a hacerlo |
+| 2026-12-20 | Textos cortos en las listas del formulario de columnas, en una columna bajo 1024 px | En móvil y tableta se cortaban; el detalle está en la ayuda |
+| 2026-12-20 | El medio de pago se muestra en español (Efectivo, Tarjeta, Transferencia, Cheque) | La API lo da en inglés |

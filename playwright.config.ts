@@ -18,6 +18,7 @@ export default defineConfig({
     locale: 'es-GT',
     trace: 'retain-on-failure',
     acceptDownloads: true,
+    actionTimeout: 15_000,
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

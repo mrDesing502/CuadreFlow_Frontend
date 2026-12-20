@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
+import { CircleCheck, CircleMinus, Link2 } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { EmptyState } from '@/components/EmptyState'
+import { StatusBadge } from '@/components/StatusBadge'
+import { StatusNote } from '@/components/StatusNote'
+import { IMPORT_STATUS } from '@/components/status'
 import { useMe } from '@/features/auth/hooks'
 import { canEdit } from '@/features/auth/permissions'
 import type { Alias } from '@/lib/api-types'
 import { useAliases, useDeleteAlias } from '../api'
 import { aliasErrorMessage } from '../errors'
 import { AliasForm } from './AliasForm'
-import { Empty } from './Empty'
 
 function AliasRow({ alias, editable, onDeleted }: { alias: Alias; editable: boolean; onDeleted: () => void }) {
   const del = useDeleteAlias()
@@ -25,16 +28,28 @@ function AliasRow({ alias, editable, onDeleted }: { alias: Alias; editable: bool
   const name = `${alias.bankRef} ↔ ${alias.salesRef}`
 
   return (
-    <li className="grid gap-2 rounded-lg border p-3 text-sm">
+    <li className="grid gap-2 rounded-xl border p-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 break-words font-medium [overflow-wrap:anywhere]">{name}</span>
-        <Badge variant="outline">{alias.source === 'learned' ? 'Aprendido' : 'Manual'}</Badge>
-        <Badge variant={alias.usable ? 'secondary' : 'outline'}>{alias.usable ? 'En uso' : 'Sin usar'}</Badge>
+        {alias.usable ? (
+          <StatusBadge tone="success" icon={CircleCheck}>
+            En uso
+          </StatusBadge>
+        ) : (
+          <StatusBadge tone="neutral" icon={CircleMinus}>
+            Sin usar
+          </StatusBadge>
+        )}
       </div>
-      <p className="text-muted-foreground">
-        {alias.hits} {alias.hits === 1 ? 'acierto' : 'aciertos'} · {alias.rejects}{' '}
-        {alias.rejects === 1 ? 'rechazo' : 'rechazos'}
+      <p className="text-muted-foreground tabular-nums">
+        <span>{alias.source === 'learned' ? 'Aprendida' : 'Agregada a mano'}</span> · {alias.hits}{' '}
+        {alias.hits === 1 ? 'acierto' : 'aciertos'} · {alias.rejects} {alias.rejects === 1 ? 'rechazo' : 'rechazos'}
       </p>
+      {!alias.usable && (
+        <p className="max-w-[70ch] text-muted-foreground">
+          Aún no se usa: se activa cuando tiene al menos 1 acierto y más del doble de aciertos que de rechazos.
+        </p>
+      )}
       {del.isError && (
         <Alert variant="destructive">
           <AlertDescription>{aliasErrorMessage(del.error)}</AlertDescription>
@@ -46,7 +61,7 @@ function AliasRow({ alias, editable, onDeleted }: { alias: Alias; editable: bool
             ref={deleteBtn}
             variant="outline"
             size="sm"
-            aria-label={`Eliminar alias ${name}`}
+            aria-label={`Eliminar equivalencia ${name}`}
             onClick={() => setConfirming(true)}
           >
             Eliminar
@@ -54,9 +69,12 @@ function AliasRow({ alias, editable, onDeleted }: { alias: Alias; editable: bool
         </div>
       )}
       {editable && confirming && (
-        <div role="group" aria-label={`Confirmar eliminación de ${name}`} className="grid gap-2 rounded-lg bg-muted/40 p-3">
+        <div role="group" aria-label={`Confirmar eliminación de ${name}`} className="grid gap-2 rounded-lg bg-muted p-3">
           <p ref={heading} tabIndex={-1} className="font-medium outline-none">
-            ¿Eliminar este alias?
+            ¿Eliminar esta equivalencia?
+          </p>
+          <p className="max-w-[70ch] text-muted-foreground">
+            Dejará de usarse en las próximas conciliaciones. Los cruces ya hechos no cambian.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -102,15 +120,17 @@ export function AliasesCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Alias</CardTitle>
+        <CardTitle>Textos equivalentes</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <p className="text-sm text-muted-foreground">
-          Un alias relaciona un texto del banco con un texto de ventas. Se aprenden al confirmar emparejamientos o se crean a mano.
+        <p className="max-w-[70ch] text-sm text-muted-foreground">
+          A veces el banco y tus ventas nombran lo mismo de forma distinta: «VISANET COMERCIO» en el banco y «Tarjeta crédito» en ventas
+          son lo mismo. Con una equivalencia, CuadreFlow las junta al buscar cruces. Se aprenden solas al confirmar cruces o las agregas a
+          mano.
         </p>
         {editable && <AliasForm />}
         <div className="grid gap-1.5">
-          <Label htmlFor="alias-search">Buscar alias</Label>
+          <Label htmlFor="alias-search">Buscar equivalencia</Label>
           <Input
             id="alias-search"
             ref={searchRef}
@@ -121,17 +141,45 @@ export function AliasesCard() {
           />
         </div>
         {aliases.isPending ? (
-          <Skeleton className="h-24 w-full" aria-label="Cargando alias" />
+          <Skeleton className="h-32 w-full" aria-label="Cargando equivalencias" />
         ) : aliases.isError ? (
-          <Alert variant="destructive">
-            <AlertTitle>No se pudieron cargar los alias</AlertTitle>
-            <AlertDescription>{aliasErrorMessage(aliases.error)}</AlertDescription>
-          </Alert>
+          <StatusNote
+            style={IMPORT_STATUS.failed}
+            title="No se pudieron cargar las equivalencias"
+            action={
+              <Button type="button" variant="outline" onClick={() => void aliases.refetch()}>
+                Reintentar
+              </Button>
+            }
+          >
+            {aliasErrorMessage(aliases.error)}
+          </StatusNote>
         ) : items.length === 0 ? (
-          <Empty title={q ? 'Sin resultados para tu búsqueda.' : 'Aún no hay alias.'} />
+          q ? (
+            <EmptyState
+              icon={Link2}
+              title="Sin resultados para tu búsqueda."
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setInput('')
+                    searchRef.current?.focus()
+                  }}
+                >
+                  Borrar búsqueda
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState icon={Link2} title="Aún no hay equivalencias.">
+              Aparecerán al confirmar cruces{editable ? ' o cuando las agregues a mano' : ''}.
+            </EmptyState>
+          )
         ) : (
           <>
-            <ul className="grid gap-2" aria-label="Lista de alias">
+            <ul className="grid gap-2" aria-label="Lista de equivalencias">
               {items.map((a) => (
                 <AliasRow key={a.id} alias={a} editable={editable} onDeleted={() => searchRef.current?.focus()} />
               ))}

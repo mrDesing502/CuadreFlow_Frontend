@@ -5,12 +5,15 @@ export const MAX_PER_SIDE = 5
 export const NOTE_MAX = 300
 
 const MSG = {
-  empty: 'Elige al menos una transacción de banco y una de ventas.',
-  max: `Máximo ${MAX_PER_SIDE} transacciones por lado.`,
-  shape: 'Solo se permite 1 a 1, 1 a varias o varias a 1; no varias de banco con varias de ventas.',
-  currency: 'Todas las transacciones deben tener la misma moneda.',
-  same: 'Es el mismo conjunto que ya tiene el emparejamiento; cambia alguna transacción.',
+  empty: 'Elige al menos un movimiento de banco y uno de ventas.',
+  max: `Máximo ${MAX_PER_SIDE} movimientos por lado.`,
+  shape: 'Solo se permite 1 a 1, 1 a varios o varios a 1; no varios de banco con varios de ventas.',
+  currency: 'Todos los movimientos deben tener la misma moneda.',
+  same: 'Es el mismo conjunto que ya tiene el cruce; cambia algún movimiento.',
 } as const
+
+/** Texto del aviso «mismo conjunto» (no es un error de la selección, solo falta cambiar algo). */
+export const SAME_SET_MESSAGE: string = MSG.same
 
 const txSchema = z.object({ id: z.string(), currency: z.string() })
 

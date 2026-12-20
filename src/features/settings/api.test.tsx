@@ -135,7 +135,7 @@ describe('settings api', () => {
     const { result } = renderHook(() => useCreateAlias(), { wrapper })
     const e = await result.current.mutateAsync({ bankRef: 'a', salesRef: 'b' }).catch((x: unknown) => x)
     expect(e).toBeInstanceOf(ApiError)
-    expect(aliasErrorMessage(e)).toBe('Ese alias ya existe.')
+    expect(aliasErrorMessage(e)).toBe('Esa equivalencia ya existe.')
 
     server.use(
       http.post('*/aliases', () =>

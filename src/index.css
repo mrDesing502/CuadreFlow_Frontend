@@ -134,6 +134,10 @@
   html {
     @apply font-sans;
     }
+  /* La barra fija del resumen (Sin pareja) no debe tapar el elemento enfocado con teclado. */
+  html:has([aria-label='Resumen de la selección']) {
+    scroll-padding-bottom: 12rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

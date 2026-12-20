@@ -184,7 +184,7 @@ describe('review api', () => {
     })
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).code).toBe('CONFLICT')
-    expect(reviewErrorMessage(error)).toContain('Otra persona modificó este emparejamiento')
+    expect(reviewErrorMessage(error)).toContain('Otra persona modificó este cruce')
     const cached = qc.getQueryData<InfiniteData<Page<MatchListItem>>>(reviewKeys.matches('r1', {}))
     expect(cached?.pages[0]?.items[0]?.status).toBe('suggested')
     expect(qc.getQueryData<MatchDetail>(reviewKeys.match('m1'))?.status).toBe('suggested')

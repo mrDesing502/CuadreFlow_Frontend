@@ -52,10 +52,17 @@ export async function apiAs(browser: Browser, role: 'owner' | 'reviewer') {
   return { request: ctx.request as APIRequestContext, close: () => ctx.close() }
 }
 
+/** '2026-11' -> 'Noviembre de 2026' (como el selector de mes). */
+export function periodLabel(key: string) {
+  const [y = 0, m = 1] = key.split('-').map(Number)
+  const month = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('es-GT', { month: 'long', timeZone: 'UTC' })
+  return `${month.charAt(0).toUpperCase()}${month.slice(1)} de ${y}`
+}
+
 /** Tras cerrar un período aparece el siguiente (más reciente): elige uno concreto en el selector. */
 export async function selectPeriod(page: Page, key: string) {
-  const select = page.getByLabel('Período')
-  const value = await select.locator('option', { hasText: key }).getAttribute('value')
+  const select = page.getByLabel('Mes', { exact: true })
+  const value = await select.locator('option', { hasText: periodLabel(key) }).getAttribute('value')
   expect(value, `período ${key} en el selector`).toBeTruthy()
   await select.selectOption(value!)
 }
@@ -86,7 +93,7 @@ export interface PeriodCounts {
   reconciledCents: Record<string, number>
 }
 
-/** Contadores del período (mismo endpoint que usa el Tablero), leídos por API como owner. */
+/** Contadores del período (mismo endpoint que usa Inicio), leídos por API como owner. */
 export async function periodCounts(request: APIRequestContext, key: string): Promise<PeriodCounts> {
   const list = await request.get('/api/v1/periods')
   const items = (await list.json()).data.items as { id: string; key?: string; period?: string }[]
