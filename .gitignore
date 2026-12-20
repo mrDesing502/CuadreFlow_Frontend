@@ -9,3 +9,8 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 *.log
+
+# Playwright
+playwright-report
+test-results
+e2e/.run
