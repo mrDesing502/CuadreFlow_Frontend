@@ -1,11 +1,11 @@
 import { ApiError } from '@/lib/api'
 
 const MESSAGES: Record<string, string> = {
-  CONFLICT: 'Otra persona modificó este emparejamiento; se recargó. Revisa los datos e inténtalo de nuevo.',
-  INVALID_STATE: 'La acción no es posible en el estado actual del emparejamiento o de sus transacciones.',
-  PERIOD_CLOSED: 'El período está cerrado: no admite cambios.',
+  CONFLICT: 'Otra persona modificó este cruce; se recargó. Revisa los datos e inténtalo de nuevo.',
+  INVALID_STATE: 'La acción no es posible en el estado actual del cruce o de sus movimientos.',
+  PERIOD_CLOSED: 'El mes está cerrado: no admite cambios.',
   FORBIDDEN: 'No tienes permiso para esta acción.',
-  NOT_FOUND: 'No se encontró el emparejamiento o ya no pertenece a la corrida activa.',
+  NOT_FOUND: 'No se encontró el cruce o ya no pertenece a la última conciliación.',
   UNAUTHORIZED: 'Tu sesión expiró. Inicia sesión de nuevo.',
   VALIDATION_ERROR: 'Los datos enviados no son válidos.',
   NETWORK_ERROR: 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
@@ -39,11 +39,11 @@ export function periodErrorMessage(err: unknown): string {
 }
 
 const PICKER_MESSAGES: Record<string, string> = {
-  CONFLICT: 'Otro usuario cambió este emparejamiento; se recargó. Revisa los datos e inténtalo de nuevo.',
+  CONFLICT: 'Otro usuario cambió este cruce; se recargó. Revisa los datos e inténtalo de nuevo.',
   INVALID_STATE:
-    'Alguna transacción ya pertenece a otro emparejamiento activo, o el emparejamiento ya no admite cambios. Se actualizaron las listas; revisa tu selección.',
-  PERIOD_CLOSED: 'El período está cerrado: no se pueden crear ni cambiar emparejamientos.',
-  VALIDATION_ERROR: 'La combinación elegida no es válida: revisa la cantidad, el tipo de emparejamiento y la moneda.',
+    'Algún movimiento ya pertenece a otro cruce activo, o el cruce ya no admite cambios. Se actualizaron las listas; revisa tu selección.',
+  PERIOD_CLOSED: 'El mes está cerrado: no se pueden crear ni cambiar cruces.',
+  VALIDATION_ERROR: 'La combinación elegida no es válida: revisa la cantidad, el tipo de cruce y la moneda.',
 }
 
 /** Errores de emparejar a mano y re-emparejar. */

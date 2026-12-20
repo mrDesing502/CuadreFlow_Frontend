@@ -75,6 +75,11 @@ Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguient
   - [x] R4.2 Pantalla en tres pasos, zona para arrastrar (`FileDropzone`) y aviso si el archivo parece de la otra fuente
   - [x] R4.3 E2E al día, revisión visual a 390, 834 y 1512 px y `DESIGN.md`
 - [ ] R5 Revisar cruces, Alertas y Sin pareja: estados con color e icono; tarjetas en móvil
+  - [x] R5.1 Base común: `EmptyState`, `StatusNote`, `useIsMobile`, nombres claros de «cómo se encontró» y errores con «cruce» y «mes»
+  - [ ] R5.2 Revisar cruces: cuántos faltan, filtros claros, tabla con estados y tarjetas en móvil
+  - [ ] R5.3 Alertas: cifras por severidad que filtran, tabla con estados y tarjetas en móvil
+  - [ ] R5.4 Sin pareja, selector de movimientos y detalle del cruce
+  - [ ] R5.5 E2E, revisión visual a 390, 834 y 1512 px y `DESIGN.md`
 - [ ] R6 Meses y Ajustes: mismo estilo y ayuda breve en cada opción difícil
 - [ ] R7 Revisión final: 390, 834 y 1512 px, teclado, contraste y todas las pruebas
 

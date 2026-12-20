@@ -11,14 +11,15 @@ export const STATUS_LABELS: Record<MatchStatus, string> = {
   rejected: 'Rechazado',
 }
 
+/** Cómo se encontró el cruce, en palabras de todos los días. */
 export const PASS_LABELS: Record<MatchPass, string> = {
-  manual: 'Manual',
-  P1: 'P1',
-  P2: 'P2',
-  P3a: 'P3a',
-  P3b: 'P3b',
-  P4: 'P4',
-  P5: 'P5',
+  manual: 'A mano',
+  P1: 'Monto exacto',
+  P2: 'Monto casi igual',
+  P3a: 'Con comisión de tarjeta',
+  P3b: 'Lote diario de tarjeta',
+  P4: 'Referencia parecida',
+  P5: 'Varios que suman',
 }
 
 export const score = z.coerce.number().int().min(0).max(100)
