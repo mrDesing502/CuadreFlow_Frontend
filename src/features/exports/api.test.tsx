@@ -35,7 +35,10 @@ const rec = (status: ExportRecord['status']): ExportRecord => ({
   createdAt: '2026-12-18T00:00:00Z',
 })
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('useCreateExport', () => {
   it('envía el formato y devuelve exportId/jobId', async () => {
@@ -103,11 +106,30 @@ describe('useDownloadExport', () => {
     Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke })
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     const { result } = renderHook(() => useDownloadExport(), { wrapper })
-    const name = await act(() => result.current.mutateAsync({ exportId: 'e1' }))
-    expect(name).toBe('conciliacion-2026-11-e1.xlsx')
+    const name = await act(() => result.current.mutateAsync({ exportId: 'e1', format: 'xlsx', periodKey: '2026-11' }))
+    expect(name).toBe('conciliacion-2026-11.xlsx')
     expect(create).toHaveBeenCalledTimes(1)
     expect(click).toHaveBeenCalledTimes(1)
     expect(revoke).toHaveBeenCalledWith('blob:fake')
+  })
+
+  it('sin mes ni header nombra con el exportId', async () => {
+    server.use(http.get('/api/v1/exports/e1/download', () => new HttpResponse('x')))
+    Object.assign(URL, { createObjectURL: () => 'blob:fake', revokeObjectURL: () => undefined })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const { result } = renderHook(() => useDownloadExport(), { wrapper })
+    const name = await act(() => result.current.mutateAsync({ exportId: 'e1', format: 'pdf' }))
+    expect(name).toBe('conciliacion-e1.pdf')
+  })
+
+  it('ante un error de red navega al endpoint para que el navegador siga la redirección', async () => {
+    server.use(http.get('/api/v1/exports/e1/download', () => HttpResponse.error()))
+    const assign = vi.fn()
+    const { href, origin } = window.location
+    vi.stubGlobal('location', { href, origin, assign })
+    const { result } = renderHook(() => useDownloadExport(), { wrapper })
+    await act(() => result.current.mutateAsync({ exportId: 'e1', format: 'xlsx', periodKey: '2026-11' }))
+    expect(assign).toHaveBeenCalledWith('/api/v1/exports/e1/download')
   })
 
   it.each([
@@ -116,7 +138,7 @@ describe('useDownloadExport', () => {
   ])('error %i %s', async (status, code, re) => {
     server.use(http.get('/api/v1/exports/e1/download', () => err(status, code)))
     const { result } = renderHook(() => useDownloadExport(), { wrapper })
-    const e = await act(() => result.current.mutateAsync({ exportId: 'e1' }).catch((x: unknown) => x))
+    const e = await act(() => result.current.mutateAsync({ exportId: 'e1', format: 'xlsx' }).catch((x: unknown) => x))
     expect(e).toBeInstanceOf(ApiError)
     expect(exportErrorMessage(e)).toMatch(re)
   })
