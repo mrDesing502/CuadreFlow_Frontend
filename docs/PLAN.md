@@ -88,6 +88,13 @@ Reglas en `DESIGN.md`. El usuario aprueba cada fase antes de empezar la siguient
   - [x] R6.5 E2E, revisión visual a 390, 834 y 1512 px y `DESIGN.md`
 - [x] R7 Revisión final: 390, 834 y 1512 px, teclado, contraste y todas las pruebas
 
+## V — Publicación en Vercel, plan gratuito (decidido el 2026-12-21)
+Objetivo: SPA en Vercel en el mismo dominio que la API (desvío de `/api`), para que la cookie `__Host-` y la comprobación de Origin sigan funcionando. Detalle del backend en su PLAN.
+- [x] V0 Rama `feat/vercel` desde `main` y estas tareas en los PLAN de los dos repos.
+- [ ] V1 «Subir archivos» sube directo a Vercel Blob con el permiso firmado del backend y luego registra el import; mismo avance y mismos mensajes de error; tests MSW.
+- [ ] V3 `vercel.json`: desvío de `/api/*` al proyecto del backend, rutas de la app a `index.html`, cabeceras del `deploy/Caddyfile` (CSP con el dominio de Blob en `connect-src`) y caché de assets.
+- [ ] V4 Publicar y recorrer todo en el dominio de Vercel (entrar, subir, conciliar, alertas, pendientes, exportar, cerrar y reabrir el mes); esto cierra F10.5. Actualizar README.
+
 ## Notas / decisiones
 - Sin SSE en v1: se usa polling.
 - 2026-12-18: repo git propio solo local (GitHub cuando se pida); login agregado a F0 porque el backend es deny-by-default. Backend en `http://localhost:4000/api/v1`, CORS para `http://localhost:5173`.
