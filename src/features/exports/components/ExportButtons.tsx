@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import type { CreateExportResult, ExportFormat } from '@/lib/api-types'
+import { usePeriod } from '@/features/review/api'
+import { useReviewStore } from '@/features/review/store'
 import { useCreateExport, useDownloadExport, useExportStatus } from '../api'
 import { exportErrorMessage } from '../errors'
 
@@ -9,7 +11,14 @@ const LABELS: Record<ExportFormat, string> = { xlsx: 'Excel', pdf: 'PDF' }
 
 const GONE_TEXT = 'La exportación caducó o el archivo ya no está disponible. Genera una nueva.'
 
-function ExportControl({ reconciliationId, format, enabled }: { reconciliationId: string; format: ExportFormat; enabled: boolean }) {
+interface ExportControlProps {
+  reconciliationId: string
+  format: ExportFormat
+  enabled: boolean
+  periodKey?: string
+}
+
+function ExportControl({ reconciliationId, format, enabled, periodKey }: ExportControlProps) {
   const label = LABELS[format]
   const [result, setResult] = useState<CreateExportResult | null>(null)
   const create = useCreateExport(reconciliationId)
@@ -42,9 +51,7 @@ function ExportControl({ reconciliationId, format, enabled }: { reconciliationId
       {status.ready && result && (
         <Button
           variant="secondary"
-          onClick={() =>
-            download.mutate({ exportId: result.exportId, fallbackName: `conciliacion-${result.exportId}.${format}` })
-          }
+          onClick={() => download.mutate({ exportId: result.exportId, format, periodKey })}
           disabled={download.isPending}
           className="flex-1 sm:flex-none"
         >
@@ -65,12 +72,21 @@ function ExportControl({ reconciliationId, format, enabled }: { reconciliationId
 }
 
 export function ExportButtons({ reconciliationId, runDone }: { reconciliationId: string; runDone: boolean }) {
+  // Mes elegido en «Revisar» (misma consulta que la página, ya en caché): da nombre al archivo.
+  const periodKey = usePeriod(useReviewStore((s) => s.selectedPeriodId)).data?.key
   return (
     <div className="grid gap-2">
       <h2 className="text-base font-semibold">Exportar</h2>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Exportar conciliación">
         {(['xlsx', 'pdf'] as const).map((f) => (
-          <ExportControl key={f} reconciliationId={reconciliationId} format={f} enabled={runDone} />
+          <ExportControl
+            // Al cambiar de conciliación se descarta la exportación anterior (no heredar el mes nuevo).
+            key={`${reconciliationId}-${f}`}
+            reconciliationId={reconciliationId}
+            format={f}
+            enabled={runDone}
+            periodKey={periodKey}
+          />
         ))}
       </div>
       {!runDone && (
