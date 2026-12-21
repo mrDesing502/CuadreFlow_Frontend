@@ -4,11 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { renderApp } from '@/test/render-app'
 import { server } from '@/test/server'
+import { blobStatus, blobUpload } from '@/test/blob'
 import { bridgeFormData } from '@/test/multipart'
 import type { Import, ImportPreview, Job, Template } from '@/lib/api-types'
-import { put } from '@vercel/blob/client'
-
-vi.mock('@vercel/blob/client', () => ({ put: vi.fn() }))
 
 const me = { id: 'u1', businessId: 'b1', email: 'a@b.co', name: 'Ana', role: 'owner' }
 const tpl = { id: 't1', name: 'Banco Industrial', source: 'bank', fileType: 'csv' } as Template
@@ -84,20 +82,31 @@ describe('UploadPage', () => {
 
   it('subida directa: muestra el avance y luego el estado de la importación', async () => {
     mock()
+    let finish = () => {}
+    const done = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const uploadUrl = 'https://store.blob.vercel-storage.com/uploads/d-1.csv'
     server.use(
       http.post('*/api/v1/imports/direct/token', () =>
-        HttpResponse.json({ data: { pathname: 'uploads/d-1.csv', clientToken: 'tok' } }, { status: 201 }),
+        HttpResponse.json(
+          { data: { pathname: 'uploads/d-1.csv', uploadUrl, method: 'PUT', headers: {}, validUntil: 1 } },
+          { status: 201 },
+        ),
       ),
+      ...blobUpload(uploadUrl, async () => {
+        await done
+        return blobStatus(200)
+      }),
       http.post('*/api/v1/imports/direct', () =>
         HttpResponse.json({ data: { importId: 'i1', jobId: 'j1' } }, { status: 202 }),
       ),
     )
-    let finish = () => {}
-    vi.mocked(put).mockImplementation((_p, _b, opts) => {
-      opts.onUploadProgress?.({ loaded: 1, total: 3, percentage: 45 })
-      return new Promise((resolve) => {
-        finish = () => resolve({} as Awaited<ReturnType<typeof put>>)
-      })
+    // jsdom no mide el avance real: se simula un evento de progreso al enviar.
+    const realSend = XMLHttpRequest.prototype.send
+    const send = vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(function (this: XMLHttpRequest, body) {
+      realSend.call(this, body)
+      this.upload.dispatchEvent(new ProgressEvent('progress', { lengthComputable: true, loaded: 45, total: 100 }))
     })
     const user = await pickFile()
     await waitFor(() => expect(screen.getByLabelText('Plantilla')).toHaveValue('t1'))
@@ -105,6 +114,7 @@ describe('UploadPage', () => {
     expect(await screen.findByText('Subiendo tu archivo… 40 %')).toHaveAttribute('aria-live', 'polite')
     finish()
     expect(await screen.findByRole('heading', { name: 'Estado de la importación' })).toBeInTheDocument()
+    send.mockRestore()
   })
 
   it('sin plantilla aparece Crear plantilla', async () => {

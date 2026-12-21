@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { put } from '@vercel/blob/client'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api'
 import type { Job } from '@/lib/api-types'
+import { blobStatus, blobUpload } from '@/test/blob'
 import { server } from '@/test/server'
 import {
   JOB_POLL_MS,
@@ -20,8 +20,6 @@ import {
   useTemplates,
 } from './api'
 import { importErrorHelp, PREVIEW_TOO_LARGE, UPLOAD_FAILED } from './errors'
-
-vi.mock('@vercel/blob/client', () => ({ put: vi.fn() }))
 
 function wrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
@@ -60,9 +58,6 @@ const csv = () => new File(['a,b\n1,2'], 'banco.csv', { type: 'text/csv' })
 
 describe('imports api', () => {
   beforeEach(bridgeFormData)
-  beforeEach(() => {
-    vi.mocked(put).mockReset()
-  })
   afterEach(() => vi.unstubAllGlobals())
 
   it('useTemplates envía filtros', async () => {
@@ -118,54 +113,55 @@ describe('imports api', () => {
     expect(raw).toMatch(/name="periodKey"\r\n\r\n2026-12\r\n/)
     expect(raw).toContain('name="file"; filename="banco.csv"')
     expect(raw).not.toContain('name="periodId"')
-    expect(put).not.toHaveBeenCalled()
   })
 
   const grant = {
     pathname: 'uploads/d-1.csv',
-    clientToken: 'tok',
+    uploadUrl: 'https://store.blob.vercel-storage.com/uploads/d-1.csv?sig=abc',
+    method: 'PUT',
+    headers: { 'x-content-type': 'text/csv', 'content-type': 'text/csv' },
     validUntil: 1,
-    maximumSizeInBytes: 20_971_520,
-    allowedContentTypes: ['text/csv'],
   }
   const input = () => ({ file: csv(), source: 'bank' as const, templateId: 't1', periodKey: '2026-12' })
   const granted = () => http.post('*/imports/direct/token', () => HttpResponse.json({ data: grant }, { status: 201 }))
-  const blob = {} as Awaited<ReturnType<typeof put>>
+  const blobUrl = grant.uploadUrl.split('?')[0]!
 
-  it('subida directa: permiso, put a Blob y registro', async () => {
+  it('subida directa: permiso, PUT a Blob y registro', async () => {
     let tokenBody: unknown
     let registerBody: unknown
+    let sent: Request | undefined
     server.use(
       http.post('*/imports/direct/token', async ({ request }) => {
         tokenBody = await request.json()
         return HttpResponse.json({ data: grant }, { status: 201 })
+      }),
+      ...blobUpload(blobUrl, ({ request }) => {
+        sent = request.clone()
+        return blobStatus(200)
       }),
       http.post('*/imports/direct', async ({ request }) => {
         registerBody = await request.json()
         return HttpResponse.json({ data: { importId: 'i1', jobId: 'normalize-x' } }, { status: 202 })
       }),
     )
-    vi.mocked(put).mockImplementation(async (_p, _b, opts) => {
-      opts.onUploadProgress?.({ loaded: 3, total: 7, percentage: 40 })
-      return blob
-    })
     const { result } = renderHook(() => useCreateImport(), { wrapper: wrapper() })
     const out = await act(() => result.current.mutateAsync(input()))
     expect(out).toEqual({ importId: 'i1', jobId: 'normalize-x' })
     const target = { source: 'bank', templateId: 't1', periodKey: '2026-12', fileName: 'banco.csv' }
     expect(tokenBody).toEqual({ ...target, contentType: 'text/csv', size: 7 })
     expect(registerBody).toEqual({ ...target, pathname: grant.pathname })
-    expect(put).toHaveBeenCalledWith(
-      grant.pathname,
-      expect.any(File),
-      expect.objectContaining({ access: 'private', token: 'tok', contentType: 'text/csv' }),
-    )
+    expect(sent?.url).toBe(grant.uploadUrl)
+    expect(sent?.headers.get('x-content-type')).toBe('text/csv')
+    expect(sent?.headers.get('cookie')).toBeNull()
     await waitFor(() => expect(result.current.progress).toBe(100))
   })
 
-  it('si falla el put lo explica y no registra', async () => {
-    server.use(granted())
-    vi.mocked(put).mockRejectedValue(new TypeError('Failed to fetch'))
+  it.each([
+    ['responde con error', () => blobStatus(403)],
+    ['falla la red', () => HttpResponse.error()],
+  ])('si el PUT %s lo explica y no registra', async (_caso, resolver) => {
+    // Sin manejador de registro: si se intentara, el error no sería UPLOAD_FAILED.
+    server.use(granted(), ...blobUpload(blobUrl, resolver))
     const { result } = renderHook(() => useCreateImport(), { wrapper: wrapper() })
     const err = await act(() => result.current.mutateAsync(input()).catch((e: unknown) => e))
     expect(importErrorHelp(err)).toEqual(UPLOAD_FAILED)
@@ -174,18 +170,22 @@ describe('imports api', () => {
   it('una subida sin avance se abandona', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
     try {
-      server.use(granted())
-      let signal: AbortSignal | undefined
-      vi.mocked(put).mockImplementation((_p, _b, opts) => {
-        signal = opts.abortSignal
-        return new Promise(() => {})
-      })
+      let started = false
+      server.use(
+        granted(),
+        ...blobUpload(blobUrl, () => {
+          started = true
+          return new Promise<Response>(() => {})
+        }),
+      )
+      const abort = vi.spyOn(XMLHttpRequest.prototype, 'abort')
       const { result } = renderHook(() => useCreateImport(), { wrapper: wrapper() })
       const pending = result.current.mutateAsync(input()).catch((e: unknown) => e)
-      await waitFor(() => expect(put).toHaveBeenCalled())
+      await waitFor(() => expect(started).toBe(true))
       await vi.advanceTimersByTimeAsync(UPLOAD_STALL_MS)
       expect(importErrorHelp(await pending)).toEqual(UPLOAD_FAILED)
-      expect(signal?.aborted).toBe(true)
+      expect(abort).toHaveBeenCalled()
+      abort.mockRestore()
     } finally {
       vi.useRealTimers()
     }
@@ -194,11 +194,11 @@ describe('imports api', () => {
   it('409 CONFLICT al registrar: ya se registró', async () => {
     server.use(
       granted(),
+      ...blobUpload(blobUrl),
       http.post('*/imports/direct', () =>
         HttpResponse.json({ error: { code: 'CONFLICT', message: 'x' } }, { status: 409 }),
       ),
     )
-    vi.mocked(put).mockResolvedValue(blob)
     const { result } = renderHook(() => useCreateImport(), { wrapper: wrapper() })
     const err = await act(() => result.current.mutateAsync(input()).catch((e: unknown) => e))
     expect(importErrorHelp(err).title).toBe('Este archivo ya se registró')

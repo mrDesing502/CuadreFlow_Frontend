@@ -35,7 +35,7 @@ const FAST_POLLS = 40
 export const PREVIEW_CSV_BYTES = 512 * 1024
 /** Vercel rechaza cuerpos de más de 4,5 MB; un xlsx no se puede recortar. */
 const PREVIEW_XLSX_BYTES = 4 * 1024 * 1024
-/** Sin avance en este tiempo se abandona la subida (el SDK reintenta durante muchos minutos). */
+/** Sin avance en este tiempo se abandona la subida. */
 export const UPLOAD_STALL_MS = 60_000
 
 export function jobPollInterval(state: Job['state'] | undefined, polls: number): number | false {
@@ -136,41 +136,42 @@ function contentTypeOf(file: File): string {
     : 'text/csv'
 }
 
-async function putToBlob(grant: DirectUploadToken, file: File, onProgress: (percentage: number) => void) {
-  const abort = new AbortController()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let giveUp: (reason: Error) => void = () => {}
-  const stalled = new Promise<never>((_, reject) => {
-    giveUp = reject
+/**
+ * PUT a la URL firmada. Con XHR porque fetch no informa el avance de la subida;
+ * `withCredentials` queda en false, así que no viajan cookies al otro origen.
+ */
+function putToBlob(grant: DirectUploadToken, file: File, onProgress: (percentage: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const arm = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => xhr.abort(), UPLOAD_STALL_MS)
+    }
+    const fail = (cause: string) => {
+      clearTimeout(timer)
+      reject(new ImportClientError(UPLOAD_FAILED, new Error(cause)))
+    }
+    try {
+      xhr.open(grant.method, grant.uploadUrl)
+      for (const [name, value] of Object.entries(grant.headers)) xhr.setRequestHeader(name, value)
+      xhr.upload.onprogress = ({ loaded, total }) => {
+        arm()
+        if (total > 0) onProgress((loaded / total) * 100)
+      }
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) return fail(`Blob respondió ${xhr.status}`)
+        clearTimeout(timer)
+        resolve()
+      }
+      xhr.onerror = () => fail('Error de red')
+      xhr.onabort = () => fail('Subida sin avance')
+      arm()
+      xhr.send(file)
+    } catch (err) {
+      fail(String(err))
+    }
   })
-  const arm = () => {
-    clearTimeout(timer)
-    timer = setTimeout(() => {
-      abort.abort()
-      giveUp(new Error('Subida sin avance'))
-    }, UPLOAD_STALL_MS)
-  }
-  arm()
-  try {
-    // Carga diferida: otras páginas importan este módulo y no necesitan el SDK.
-    const upload = import('@vercel/blob/client').then(({ put }) =>
-      put(grant.pathname, file, {
-        access: 'private',
-        token: grant.clientToken,
-        contentType: contentTypeOf(file),
-        abortSignal: abort.signal,
-        onUploadProgress: ({ percentage }) => {
-          arm()
-          onProgress(percentage)
-        },
-      }),
-    )
-    await Promise.race([upload, stalled])
-  } catch (err) {
-    throw new ImportClientError(UPLOAD_FAILED, err)
-  } finally {
-    clearTimeout(timer)
-  }
 }
 
 /** Sube directo a Blob con un permiso firmado; si el backend usa disco, envía el multipart. */

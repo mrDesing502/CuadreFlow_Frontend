@@ -190,10 +190,11 @@ export interface DirectUploadTokenBody {
 
 export interface DirectUploadToken {
   pathname: string
-  clientToken: string
+  /** URL firmada de Blob: el archivo se envía con PUT y exactamente estas cabeceras. */
+  uploadUrl: string
+  method: 'PUT'
+  headers: Record<string, string>
   validUntil: number
-  maximumSizeInBytes: number
-  allowedContentTypes: string[]
 }
 
 /** POST /imports/direct: registra lo subido; responde como POST /imports. */
