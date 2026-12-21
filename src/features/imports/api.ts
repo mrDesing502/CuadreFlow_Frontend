@@ -1,16 +1,21 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '@/lib/api'
 import type {
   CreateImportInput,
   CreateImportResult,
+  DirectUploadToken,
+  DirectUploadTokenBody,
   Import,
   ImportPreview,
   Job,
+  RegisterDirectImportBody,
   Template,
   TemplateInput,
   TemplateListParams,
   UpdateTemplateInput,
 } from '@/lib/api-types'
+import { ImportClientError, PREVIEW_TOO_LARGE, UPLOAD_FAILED } from './errors'
 
 export const importKeys = {
   all: ['imports'] as const,
@@ -26,6 +31,12 @@ export const JOB_POLL_MS = 1500
 /** Tras ~1 min el sondeo se espacia para no agotar el límite de peticiones por IP del backend. */
 export const JOB_POLL_SLOW_MS = 5000
 const FAST_POLLS = 40
+/** La vista previa solo lee encabezados y las primeras filas: de un CSV grande basta el principio. */
+export const PREVIEW_CSV_BYTES = 512 * 1024
+/** Vercel rechaza cuerpos de más de 4,5 MB; un xlsx no se puede recortar. */
+const PREVIEW_XLSX_BYTES = 4 * 1024 * 1024
+/** Sin avance en este tiempo se abandona la subida (el SDK reintenta durante muchos minutos). */
+export const UPLOAD_STALL_MS = 60_000
 
 export function jobPollInterval(state: Job['state'] | undefined, polls: number): number | false {
   if (state === 'completed' || state === 'failed') return false
@@ -74,13 +85,31 @@ export function useDeleteTemplate() {
 
 export function usePreviewImport() {
   return useMutation({
-    mutationFn: ({ file, templateId }: { file: File; templateId?: string }) => {
+    mutationFn: async ({ file, templateId }: { file: File; templateId?: string }) => {
       const form = new FormData()
-      form.append(UPLOAD_FIELD, file)
+      form.append(UPLOAD_FIELD, await previewSample(file))
       // templateId va en la query (no en el multipart): previewQuery del backend es estricto.
-      return apiPreview(form, templateId)
+      try {
+        return await apiPreview(form, templateId)
+      } catch (err) {
+        const bigXlsx = /\.xlsx$/i.test(file.name) && file.size > PREVIEW_XLSX_BYTES
+        if (bigXlsx && err instanceof ApiError && err.status === 413) {
+          throw new ImportClientError(PREVIEW_TOO_LARGE, err)
+        }
+        throw err
+      }
     },
   })
+}
+
+/** Un CSV grande se envía recortado en el último salto de línea dentro de los primeros 512 KB. */
+export async function previewSample(file: File): Promise<File> {
+  if (!/\.csv$/i.test(file.name) || file.size <= PREVIEW_CSV_BYTES) return file
+  const head = new Uint8Array(await file.slice(0, PREVIEW_CSV_BYTES).arrayBuffer())
+  const lf = head.lastIndexOf(0x0a)
+  const end = lf >= 0 ? lf : head.lastIndexOf(0x0d)
+  if (end < 0) return file
+  return new File([file.slice(0, end + 1)], file.name, { type: file.type })
 }
 
 function apiPreview(form: FormData, templateId?: string) {
@@ -88,19 +117,89 @@ function apiPreview(form: FormData, templateId?: string) {
   return api.post<ImportPreview>(path, form)
 }
 
-export function useCreateImport() {
-  return useMutation({
-    mutationFn: (input: CreateImportInput) => {
-      const form = new FormData()
-      // Los campos de texto antes del archivo no son obligatorios para multer, pero ayudan a validar antes.
-      form.append('source', input.source)
-      form.append('templateId', input.templateId)
-      if (input.periodId) form.append('periodId', input.periodId)
-      if (input.periodKey) form.append('periodKey', input.periodKey)
-      form.append(UPLOAD_FIELD, input.file)
-      return api.post<CreateImportResult>('/imports', form)
-    },
+function createMultipart(input: CreateImportInput) {
+  const form = new FormData()
+  // Los campos de texto antes del archivo no son obligatorios para multer, pero ayudan a validar antes.
+  form.append('source', input.source)
+  form.append('templateId', input.templateId)
+  if (input.periodId) form.append('periodId', input.periodId)
+  if (input.periodKey) form.append('periodKey', input.periodKey)
+  form.append(UPLOAD_FIELD, input.file)
+  return api.post<CreateImportResult>('/imports', form)
+}
+
+/** Algunos sistemas no informan el tipo: se deduce de la extensión. */
+function contentTypeOf(file: File): string {
+  if (file.type) return file.type
+  return /\.xlsx$/i.test(file.name)
+    ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    : 'text/csv'
+}
+
+async function putToBlob(grant: DirectUploadToken, file: File, onProgress: (percentage: number) => void) {
+  const abort = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let giveUp: (reason: Error) => void = () => {}
+  const stalled = new Promise<never>((_, reject) => {
+    giveUp = reject
   })
+  const arm = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      abort.abort()
+      giveUp(new Error('Subida sin avance'))
+    }, UPLOAD_STALL_MS)
+  }
+  arm()
+  try {
+    // Carga diferida: otras páginas importan este módulo y no necesitan el SDK.
+    const upload = import('@vercel/blob/client').then(({ put }) =>
+      put(grant.pathname, file, {
+        access: 'private',
+        token: grant.clientToken,
+        contentType: contentTypeOf(file),
+        abortSignal: abort.signal,
+        onUploadProgress: ({ percentage }) => {
+          arm()
+          onProgress(percentage)
+        },
+      }),
+    )
+    await Promise.race([upload, stalled])
+  } catch (err) {
+    throw new ImportClientError(UPLOAD_FAILED, err)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Sube directo a Blob con un permiso firmado; si el backend usa disco, envía el multipart. */
+async function createImport(input: CreateImportInput, onProgress: (percentage: number | null) => void) {
+  onProgress(null)
+  const { file, source, templateId, periodId, periodKey } = input
+  const target = { source, templateId, ...(periodId ? { periodId } : { periodKey }) }
+  let grant: DirectUploadToken
+  try {
+    const body: DirectUploadTokenBody = { ...target, fileName: file.name, contentType: contentTypeOf(file), size: file.size }
+    grant = await api.post<DirectUploadToken>('/imports/direct/token', body)
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'DIRECT_UPLOAD_DISABLED') return createMultipart(input)
+    throw err
+  }
+  onProgress(0)
+  await putToBlob(grant, file, onProgress)
+  onProgress(100)
+  const body: RegisterDirectImportBody = { ...target, fileName: file.name, pathname: grant.pathname }
+  return api.post<CreateImportResult>('/imports/direct', body)
+}
+
+export function useCreateImport() {
+  /** Porcentaje subido a Blob; null antes de empezar o con el envío multipart. */
+  const [progress, setProgress] = useState<number | null>(null)
+  const mutation = useMutation({
+    mutationFn: (input: CreateImportInput) => createImport(input, setProgress),
+  })
+  return { ...mutation, progress }
 }
 
 export function useImport(id: string | null | undefined) {

@@ -142,6 +142,13 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
   const issues = data && (!data.templateId || data.templateId === templateId) ? data.mappingIssues : []
   const reading = preview.isPending
   const sending = create.isPending
+  // En saltos de 10 para no saturar al lector de pantalla.
+  const uploadStatus =
+    !sending || create.progress === null
+      ? ''
+      : create.progress < 100
+        ? `Subiendo tu archivo… ${Math.floor(create.progress / 10) * 10} %`
+        : 'Registrando tu archivo…'
 
   const switchSource = () => {
     if (!otherSource) return
@@ -487,6 +494,9 @@ function UploadFlow({ onReset, focusHeading }: { onReset: () => void; focusHeadi
               >
                 {create.isPending ? 'Importando…' : 'Importar'}
               </Button>
+              <p aria-live="polite" className="text-sm text-muted-foreground empty:sr-only">
+                {uploadStatus}
+              </p>
               {reason && (
                 <p id={`${uid}-import-hint`} className="text-sm text-muted-foreground">
                   {reason}

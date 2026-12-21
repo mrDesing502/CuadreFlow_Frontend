@@ -29,6 +29,8 @@ export type ApiErrorCode =
   | 'INVALID_STATE'
   | 'GONE'
   | 'TEMPLATE_MISMATCH'
+  /** Subida directa no disponible (backend con disco): usar el multipart. */
+  | 'DIRECT_UPLOAD_DISABLED'
   | 'RATE_LIMITED'
   | 'SERVICE_UNAVAILABLE'
   | 'NOT_READY'
@@ -173,6 +175,35 @@ export interface CreateImportInput {
 export interface CreateImportResult {
   importId: string
   jobId: string
+}
+
+/** POST /imports/direct/token (solo owner). Exactamente uno de periodId/periodKey. */
+export interface DirectUploadTokenBody {
+  source: ImportSource
+  templateId: string
+  periodId?: string
+  periodKey?: string
+  fileName: string
+  contentType: string
+  size: number
+}
+
+export interface DirectUploadToken {
+  pathname: string
+  clientToken: string
+  validUntil: number
+  maximumSizeInBytes: number
+  allowedContentTypes: string[]
+}
+
+/** POST /imports/direct: registra lo subido; responde como POST /imports. */
+export interface RegisterDirectImportBody {
+  source: ImportSource
+  templateId: string
+  periodId?: string
+  periodKey?: string
+  fileName: string
+  pathname: string
 }
 
 export type ImportStatus = 'queued' | 'processing' | 'done' | 'failed'

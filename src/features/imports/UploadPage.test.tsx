@@ -6,6 +6,9 @@ import { renderApp } from '@/test/render-app'
 import { server } from '@/test/server'
 import { bridgeFormData } from '@/test/multipart'
 import type { Import, ImportPreview, Job, Template } from '@/lib/api-types'
+import { put } from '@vercel/blob/client'
+
+vi.mock('@vercel/blob/client', () => ({ put: vi.fn() }))
 
 const me = { id: 'u1', businessId: 'b1', email: 'a@b.co', name: 'Ana', role: 'owner' }
 const tpl = { id: 't1', name: 'Banco Industrial', source: 'bank', fileType: 'csv' } as Template
@@ -40,6 +43,10 @@ function mock(
     http.get('*/api/v1/auth/me', () => HttpResponse.json({ data: { ...me, role: opts.role ?? 'owner' } })),
     http.get('*/api/v1/templates', () => HttpResponse.json({ data: opts.templates ?? [tpl] })),
     http.post('*/api/v1/imports/preview', () => HttpResponse.json({ data: opts.preview ?? preview() })),
+    // Backend con disco: la página cae al multipart.
+    http.post('*/api/v1/imports/direct/token', () =>
+      HttpResponse.json({ error: { code: 'DIRECT_UPLOAD_DISABLED', message: 'x' } }, { status: 409 }),
+    ),
     http.post('*/api/v1/imports', () =>
       opts.createError
         ? HttpResponse.json({ error: { code: 'DUPLICATE_FILE', message: 'dup' } }, { status: 409 })
@@ -73,6 +80,31 @@ describe('UploadPage', () => {
     await user.click(screen.getByRole('button', { name: 'Subir otro archivo' }))
     expect(await screen.findByLabelText('Archivo (.csv o .xlsx)')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Subir archivos' })).toHaveFocus()
+  })
+
+  it('subida directa: muestra el avance y luego el estado de la importación', async () => {
+    mock()
+    server.use(
+      http.post('*/api/v1/imports/direct/token', () =>
+        HttpResponse.json({ data: { pathname: 'uploads/d-1.csv', clientToken: 'tok' } }, { status: 201 }),
+      ),
+      http.post('*/api/v1/imports/direct', () =>
+        HttpResponse.json({ data: { importId: 'i1', jobId: 'j1' } }, { status: 202 }),
+      ),
+    )
+    let finish = () => {}
+    vi.mocked(put).mockImplementation((_p, _b, opts) => {
+      opts.onUploadProgress?.({ loaded: 1, total: 3, percentage: 45 })
+      return new Promise((resolve) => {
+        finish = () => resolve({} as Awaited<ReturnType<typeof put>>)
+      })
+    })
+    const user = await pickFile()
+    await waitFor(() => expect(screen.getByLabelText('Plantilla')).toHaveValue('t1'))
+    await user.click(screen.getByRole('button', { name: 'Importar' }))
+    expect(await screen.findByText('Subiendo tu archivo… 40 %')).toHaveAttribute('aria-live', 'polite')
+    finish()
+    expect(await screen.findByRole('heading', { name: 'Estado de la importación' })).toBeInTheDocument()
   })
 
   it('sin plantilla aparece Crear plantilla', async () => {

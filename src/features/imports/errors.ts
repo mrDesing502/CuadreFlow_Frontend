@@ -7,7 +7,32 @@ export interface ErrorHelp {
   solution: string
 }
 
+/** Fallo detectado en el navegador, que ya trae su explicación. */
+export class ImportClientError extends Error {
+  readonly help: ErrorHelp
+
+  constructor(help: ErrorHelp, cause?: unknown) {
+    super(help.title, { cause })
+    this.name = 'ImportClientError'
+    this.help = help
+  }
+}
+
+export const UPLOAD_FAILED: ErrorHelp = {
+  title: 'No se pudo subir el archivo',
+  solution: 'Revisa tu conexión e inténtalo de nuevo.',
+}
+
+export const PREVIEW_TOO_LARGE: ErrorHelp = {
+  title: 'El archivo de Excel pesa demasiado para la vista previa',
+  solution: 'Guárdalo como .csv desde Excel, o divídelo en archivos de menos de 4 MB, y súbelo de nuevo.',
+}
+
 const HELP: Record<string, ErrorHelp> = {
+  CONFLICT: {
+    title: 'Este archivo ya se registró',
+    solution: 'Revisa en «Meses» que esté antes de volver a subirlo.',
+  },
   DUPLICATE_FILE: {
     title: 'Este archivo ya se subió antes',
     solution: 'No hace falta subirlo otra vez. Si querías subir otro, elige un archivo distinto.',
@@ -70,6 +95,7 @@ const UNKNOWN: ErrorHelp = {
 
 /** Qué pasó y cómo resolverlo, según el `code` de la API. */
 export function importErrorHelp(err: unknown): ErrorHelp {
+  if (err instanceof ImportClientError) return err.help
   return err instanceof ApiError ? (HELP[err.code] ?? UNKNOWN) : UNKNOWN
 }
 
